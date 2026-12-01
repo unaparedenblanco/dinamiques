@@ -1,0 +1,3683 @@
+<!DOCTYPE html>
+<html lang="ca"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>El Repte dels Instruments Musicals - Miguel Castellá</title>
+  <!-- Google Fonts per a una tipografia natural i llegible -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <!-- Llibreria per als efectes de confeti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      background-color: #000;
+      color: #fff;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #111 center/cover no-repeat;
+      overflow: hidden;
+    }
+
+    /* PANTALLA DE SELECCIÓ D'IDIOMA (PRIMERA PANTALLA) */
+    .lang-screen {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle, rgba(15,23,42,0.98) 0%, rgba(0,0,0,0.99) 100%);
+      backdrop-filter: blur(12px);
+      z-index: 400;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .lang-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      color: #ffcc00;
+      text-shadow: 3px 3px #1e293b;
+      letter-spacing: 1px;
+    }
+
+    .lang-subtitle {
+      font-size: clamp(0.9rem, 2vw, 1.2rem);
+      color: #38bdf8;
+      max-width: 500px;
+    }
+
+    .lang-buttons-grid {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .btn-lang {
+      background: #1e293b;
+      border: 3px solid #38bdf8;
+      color: #fff;
+      padding: 16px 28px;
+      font-size: 1rem;
+      font-family: 'Fredoka', sans-serif;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+      transition: all 0.2s ease;
+      min-width: 160px;
+    }
+
+    .btn-lang:hover {
+      transform: translateY(-4px);
+      background: #38bdf8;
+      color: #0f172a;
+      border-color: #ffcc00;
+      box-shadow: 0 12px 25px rgba(56, 189, 248, 0.4);
+    }
+
+    /* PANTALLA DE PRESENTACIÓ / INICI */
+    .start-screen {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(8px);
+      z-index: 150;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .start-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(2.2rem, 5vw, 4rem);
+      color: #ffcc00;
+      text-shadow: 3px 3px #e74c3c, 6px 6px #000;
+      letter-spacing: 2px;
+      margin-bottom: 2px;
+    }
+
+    .start-subtitle {
+      font-size: clamp(0.9rem, 2vw, 1.2rem);
+      color: #38bdf8;
+      text-shadow: 2px 2px #000;
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+
+    /* CONTENIDOR DELS 4 ELEMENTS INICI */
+    .gems-tracker-start {
+      background: rgba(15, 23, 42, 0.88);
+      border: 3px solid #ffcc00;
+      border-radius: 14px;
+      padding: 14px 20px;
+      max-width: 580px;
+      width: 100%;
+      margin-bottom: 5px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+    }
+
+    .gems-tracker-title {
+      font-size: 0.85rem;
+      color: #ffcc00;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .gems-grid {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .gem-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      opacity: 1;
+      filter: grayscale(1) brightness(0.45);
+      transition: all 0.4s ease;
+    }
+
+    .gem-item.unlocked {
+      opacity: 1;
+      filter: grayscale(0) drop-shadow(0 0 8px #fff) drop-shadow(0 0 16px rgba(56, 189, 248, 0.9)) drop-shadow(0 0 24px rgba(255, 204, 0, 0.7));
+      transform: scale(1.08);
+    }
+
+    .gem-icon {
+      font-size: clamp(1.8rem, 4vw, 2.4rem);
+    }
+
+    .gem-name {
+      font-size: 0.82rem;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .start-buttons-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 380px;
+      align-items: center;
+    }
+
+    .btn-start-menu {
+      background: #22c55e;
+      color: #fff;
+      border: 3px solid #fff;
+      padding: 14px 20px;
+      font-size: clamp(0.75rem, 1.3vw, 0.95rem);
+      font-family: 'Fredoka', sans-serif;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #15803d, 0 10px 20px rgba(0,0,0,0.5);
+      transition: all 0.2s;
+      width: 100%;
+    }
+    .btn-start-menu:hover {
+      transform: translateY(-2px);
+      background: #16a34a;
+    }
+
+    .btn-start-menu.timer-btn {
+      background: #3b82f6;
+      box-shadow: 0 6px 0 #1d4ed8, 0 10px 20px rgba(0,0,0,0.5);
+    }
+    .btn-start-menu.timer-btn:hover {
+      background: #2563eb;
+    }
+
+    .btn-start-config {
+      background: #eab308;
+      color: #000;
+      border: 3px solid #fff;
+      padding: 12px 20px;
+      font-size: clamp(0.75rem, 1.3vw, 0.95rem);
+      font-family: 'Fredoka', sans-serif;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #ca8a04, 0 10px 20px rgba(0,0,0,0.5);
+      transition: all 0.2s;
+      width: 100%;
+    }
+    .btn-start-config:hover {
+      transform: translateY(-2px);
+      background: #ca8a04;
+      color: #fff;
+    }
+
+    .btn-start-lang {
+      background: #0ea5e9;
+      color: #fff;
+      border: 3px solid #fff;
+      padding: 12px 20px;
+      font-size: clamp(0.75rem, 1.3vw, 0.95rem);
+      font-family: 'Fredoka', sans-serif;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #0369a1, 0 10px 20px rgba(0,0,0,0.5);
+      transition: all 0.2s;
+      width: 100%;
+    }
+    .btn-start-lang:hover {
+      transform: translateY(-2px);
+      background: #0284c7;
+    }
+
+    .btn-reset-gems {
+      background: transparent;
+      border: 1px solid #64748b;
+      color: #94a3b8;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+    .btn-reset-gems:hover {
+      color: #ef4444;
+      border-color: #ef4444;
+    }
+
+    /* PANTALLA SELECCIÓ D'ELEMENT I PERSONATGE */
+    .char-select-screen {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      z-index: 140;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .select-section-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.95rem, 2vw, 1.25rem);
+      color: #ffcc00;
+      text-shadow: 2px 2px #000;
+      text-align: center;
+      margin-top: 5px;
+    }
+
+    .gem-select-grid {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .gem-select-card {
+      background: #1e293b;
+      border: 3px solid #334155;
+      border-radius: 12px;
+      padding: 10px;
+      width: 115px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .gem-select-card:hover:not(.already-unlocked) {
+      border-color: #ffcc00;
+      transform: translateY(-4px);
+    }
+
+    .gem-select-card.selected {
+      border-color: #22c55e;
+      background: #0f172a;
+      box-shadow: 0 0 15px rgba(34, 197, 94, 0.5);
+    }
+
+    .gem-select-card.already-unlocked {
+      opacity: 1;
+      filter: brightness(0.65);
+      cursor: not-allowed;
+      border-color: #64748b;
+    }
+
+    .char-cards-container {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .char-card {
+      background: #1e293b;
+      border: 3px solid #38bdf8;
+      border-radius: 12px;
+      padding: 15px;
+      width: 170px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .char-card:hover {
+      transform: translateY(-4px);
+      border-color: #ffcc00;
+    }
+
+    .char-card.selected {
+      border-color: #22c55e;
+      box-shadow: 0 0 15px rgba(34, 197, 94, 0.5);
+    }
+
+    .char-card-avatar {
+      width: 90px;
+      height: 100px;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+    }
+
+    .char-card-name {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.8rem;
+      color: #fff;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .btn-exit-game {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      z-index: 200;
+      background: #ef4444;
+      border: 2px solid #fff;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: 'Fredoka', sans-serif;
+      box-shadow: 0 4px 0 #991b1b;
+      transition: all 0.2s;
+    }
+    .btn-exit-game:hover {
+      background: #dc2626;
+      transform: translateY(-2px);
+    }
+
+    .btn-config {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      z-index: 200;
+      background: rgba(0,0,0,0.6);
+      border: 2px solid #fff;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: 'Fredoka', sans-serif;
+      transition: all 0.2s;
+    }
+    .btn-config:hover { background: #ffcc00; color: #000; }
+
+    .btn-lang-switch {
+      position: absolute;
+      top: 15px;
+      right: 115px;
+      z-index: 200;
+      background: rgba(14, 165, 233, 0.35);
+      border: 2px solid #38bdf8;
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: 'Fredoka', sans-serif;
+      transition: all 0.2s;
+    }
+    .btn-lang-switch:hover { background: #38bdf8; color: #0f172a; }
+
+    /* BARRA SUPERIOR D'ESTAT (HUD) */
+    .hud {
+      width: 100%;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0) 100%);
+      z-index: 10;
+    }
+
+    .fighter-hud {
+      flex: 1;
+      max-width: 40%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .fighter-hud.right {
+      align-items: flex-end;
+    }
+
+    .fighter-hud-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .fighter-hud.right .fighter-hud-row {
+      flex-direction: row-reverse;
+    }
+
+    .hud-avatar {
+      width: 54px;
+      height: 54px;
+      border: 3px solid #ffcc00;
+      border-radius: 8px;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-color: #1e293b;
+      flex-shrink: 0;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.6);
+    }
+
+    .fighter-info-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .fighter-name {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.75rem, 1.8vw, 1.15rem);
+      color: #ffcc00;
+      text-shadow: 2px 2px #000;
+      margin-bottom: 4px;
+      font-weight: 700;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .health-bar-container {
+      width: 100%;
+      height: 24px;
+      background: #333;
+      border: 3px solid #fff;
+      box-shadow: 0 0 10px rgba(0,0,0,0.8);
+      position: relative;
+      overflow: hidden;
+      border-radius: 6px;
+    }
+
+    .health-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(180deg, #2ecc71, #27ae60);
+      transition: width 0.8s ease-out, background 0.8s ease;
+    }
+
+    .health-bar.yellow { background: linear-gradient(180deg, #f1c40f, #f39c12); }
+    .health-bar.red { background: linear-gradient(180deg, #e74c3c, #c0392b); }
+
+    .health-bar-container.right .health-bar {
+      float: right;
+    }
+
+    .timer-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 0 10px;
+    }
+
+    .timer-box {
+      background: #e74c3c;
+      border: 3px solid #fff;
+      color: #fff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.9rem, 2vw, 1.4rem);
+      padding: 4px 12px;
+      border-radius: 8px;
+      box-shadow: 0 4px 0 #900;
+    }
+
+    /* CONTENIDOR D'ELEMENTS EN COMBAT (HUD) */
+    .hud-gems-bar {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      background: rgba(0, 0, 0, 0.65);
+      padding: 4px 8px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .hud-gem-slot {
+      opacity: 1;
+      filter: grayscale(1) brightness(0.4);
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-gem-slot.unlocked {
+      opacity: 1;
+      filter: grayscale(0) drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px rgba(0, 243, 255, 0.95));
+    }
+
+    .hud-gem-slot.current-target {
+      opacity: 1;
+      filter: grayscale(0);
+      animation: pulseTargetGem 1.2s infinite alternate;
+    }
+
+    @keyframes pulseTargetGem {
+      0% { transform: scale(1); filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #38bdf8); }
+      100% { transform: scale(1.3); filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 18px #ffcc00); }
+    }
+
+    /* ESCENARI DE COMBAT */
+    .stage {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 10%;
+      padding-bottom: 2dvh;
+    }
+
+    .character {
+      width: clamp(150px, 25vw, 320px);
+      height: clamp(180px, 45dvh, 400px);
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: bottom center;
+      transition: transform 0.8s ease;
+      filter: drop-shadow(0 10px 15px rgba(0,0,0,0.7));
+      position: relative;
+    }
+
+    .attack-p1 { animation: animAttackP1 1s cubic-bezier(0.25, 1, 0.5, 1); }
+    .super-attack-p1 { animation: animSuperAttackP1 1.2s cubic-bezier(0.25, 1, 0.5, 1); }
+    .attack-p2 { animation: animAttackP2 1s cubic-bezier(0.25, 1, 0.5, 1); }
+    .hit { animation: animHit 0.8s ease-in-out; }
+
+    @keyframes animAttackP1 {
+      0% { transform: translateX(0); }
+      50% { transform: translateX(140px) scale(1.15); }
+      100% { transform: translateX(0); }
+    }
+
+    @keyframes animSuperAttackP1 {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-30px) scale(0.9); filter: brightness(2) drop-shadow(0 0 20px #ffcc00); }
+      60% { transform: translateX(220px) scale(1.3); filter: brightness(3) drop-shadow(0 0 30px #38bdf8); }
+      100% { transform: translateX(0); }
+    }
+
+    @keyframes animAttackP2 {
+      0% { transform: translateX(0); }
+      50% { transform: translateX(-140px) scale(1.15); }
+      100% { transform: translateX(0); }
+    }
+
+    @keyframes animHit {
+      0% { filter: brightness(1) drop-shadow(0 10px 15px rgba(0,0,0,0.7)); }
+      25% { filter: brightness(4) sepia(1) hue-rotate(-50deg); transform: translateX(-15px) rotate(-5deg); }
+      50% { filter: brightness(5) sepia(1) hue-rotate(-50deg); transform: translateX(15px) rotate(5deg); }
+      75% { filter: brightness(3) sepia(1); transform: translateX(-5px); }
+      100% { filter: brightness(1) drop-shadow(0 10px 15px rgba(0,0,0,0.7)); transform: translateX(0); }
+    }
+
+    .floating-text {
+      position: absolute;
+      top: 20%;
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1rem, 2.5vw, 1.8rem);
+      font-weight: 700;
+      text-shadow: 3px 3px 0 #000, -2px -2px 0 #000;
+      pointer-events: none;
+      z-index: 120;
+      animation: floatUp 1.4s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(20px) scale(0.6); }
+      20% { opacity: 1; transform: translateY(-10px) scale(1.2); }
+      80% { opacity: 1; transform: translateY(-40px) scale(1); }
+      100% { opacity: 0; transform: translateY(-70px) scale(0.8); }
+    }
+
+    /* MODAL POP-UP PREGUNTA */
+    .modal-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-quiz {
+      background: rgba(15, 23, 42, 0.96);
+      border: 4px solid #ffcc00;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 680px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.85), 0 0 20px rgba(255, 204, 0, 0.3);
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+    }
+
+    .question-timer-bar-container {
+      width: 100%;
+      height: 12px;
+      background: #1e293b;
+      border: 2px solid #ffcc00;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .question-timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+      transition: width 0.1s linear;
+    }
+
+    .question-timer-text {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #ffcc00;
+      margin-bottom: 8px;
+      display: none;
+      font-weight: 700;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .question-title {
+      font-size: clamp(1rem, 1.8vw, 1.25rem);
+      line-height: 1.5;
+      color: #fff;
+      margin-bottom: 15px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .question-image-container {
+      width: 100%;
+      max-height: 180px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .question-image {
+      max-width: 100%;
+      max-height: 180px;
+      border-radius: 8px;
+      border: 2px solid #38bdf8;
+      object-fit: contain;
+    }
+
+    .question-audio-container {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .question-audio {
+      width: 100%;
+      max-width: 400px;
+      border-radius: 8px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+
+    .option-btn {
+      background: #1e293b;
+      border: 2px solid #38bdf8;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: clamp(0.8rem, 1.4vw, 0.95rem);
+      font-family: 'Nunito', sans-serif;
+      text-align: left;
+      transition: all 0.2s;
+      line-height: 1.4;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+    }
+
+    .option-btn:hover {
+      background: #38bdf8;
+      color: #0f172a;
+      transform: translateY(-2px);
+    }
+
+    .option-btn.correct-feedback {
+      background: #22c55e !important;
+      border-color: #fff !important;
+      color: #fff !important;
+      animation: pulseGreen 0.6s infinite alternate;
+    }
+
+    .option-btn.wrong-feedback {
+      background: #ef4444 !important;
+      border-color: #7f1d1d !important;
+      opacity: 0.7;
+    }
+
+    @keyframes pulseGreen {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    .feedback-msg {
+      margin-top: 15px;
+      text-align: center;
+      font-size: 0.9rem;
+      color: #ef4444;
+      font-weight: 700;
+    }
+
+    .option-letter {
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      color: #fff;
+    }
+    .letra-A { background-color: #e74c3c; }
+    .letra-B { background-color: #3b82f6; }
+    .letra-C { background-color: #22c55e; }
+    .letra-D { background-color: #eab308; color: #000; }
+
+    .option-img-preview {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      border-radius: 6px;
+      border: 1px solid #fff;
+      background: #0f172a;
+      flex-shrink: 0;
+    }
+
+    /* PANTALLA ESPECIAL 1 RECOMPENSA CONSEGUIDA (FESTIVA) */
+    .single-gem-screen {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle, rgba(15,23,42,0.96) 0%, rgba(0,0,0,0.99) 100%);
+      backdrop-filter: blur(12px);
+      z-index: 280;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      text-align: center;
+      gap: 18px;
+    }
+
+    .single-gem-card {
+      background: #1e293b;
+      border: 4px solid #ffcc00;
+      border-radius: 20px;
+      padding: 28px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.95), 0 0 30px rgba(255, 204, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .single-gem-avatar-big {
+      width: 130px;
+      height: 140px;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      filter: drop-shadow(0 10px 15px rgba(0,0,0,0.8));
+    }
+
+    .single-gem-icon-big {
+      width: 100px;
+      height: 100px;
+      animation: bounceAvatar 1.2s infinite alternate ease-in-out;
+      filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 25px #00f3ff) drop-shadow(0 0 40px #ffcc00);
+    }
+
+    .single-gem-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.4rem, 3vw, 1.8rem);
+      color: #ffcc00;
+      text-shadow: 2px 2px #000;
+    }
+
+    .single-gem-desc {
+      font-size: clamp(0.9rem, 1.8vw, 1.05rem);
+      color: #38bdf8;
+      font-weight: 700;
+    }
+
+    /* PANTALLA DE RESULTATS FINALS (DERROTA O RESUM) */
+    .results-screen {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(10px);
+      z-index: 180;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .results-card {
+      background: #1e293b;
+      border: 4px solid #ffcc00;
+      border-radius: 16px;
+      padding: 25px;
+      max-width: 500px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .results-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.4rem, 3.2vw, 2rem);
+      text-shadow: 3px 3px #000;
+    }
+    .results-title.win { color: #22c55e; }
+    .results-title.lose { color: #ef4444; }
+
+    .stats-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #0f172a;
+      padding: 14px;
+      border-radius: 8px;
+      text-align: left;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      font-weight: 600;
+    }
+
+    /* PANTALLA ESPECIAL 4 ELEMENTS COMPLETATS (GRAN FINAL) */
+    .all-gems-screen {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle, rgba(15,23,42,0.96) 0%, rgba(0,0,0,0.99) 100%);
+      backdrop-filter: blur(12px);
+      z-index: 300;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      text-align: center;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .all-gems-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.6rem, 3.5vw, 2.6rem);
+      color: #ffcc00;
+      text-shadow: 3px 3px #e74c3c, 6px 6px #000;
+      animation: rainbowGlow 2s infinite alternate;
+    }
+
+    @keyframes rainbowGlow {
+      0% { filter: drop-shadow(0 0 10px #ffcc00); }
+      100% { filter: drop-shadow(0 0 25px #22c55e) brightness(1.2); }
+    }
+
+    .all-gems-avatar {
+      width: clamp(120px, 22vw, 180px);
+      height: clamp(130px, 25vw, 200px);
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      animation: bounceAvatar 1s infinite alternate ease-in-out;
+      filter: drop-shadow(0 0 25px #ffcc00);
+    }
+
+    @keyframes bounceAvatar {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-12px) scale(1.08); }
+    }
+
+    .all-gems-grid-display {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 5px 0;
+    }
+
+    .all-gems-display-item {
+      background: rgba(30, 41, 59, 0.9);
+      border: 2px solid #38bdf8;
+      border-radius: 12px;
+      padding: 10px;
+      width: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+
+    .all-gems-message {
+      font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+      color: #38bdf8;
+      max-width: 600px;
+      line-height: 1.5;
+      text-shadow: 2px 2px #000;
+      font-weight: 700;
+    }
+
+    /* PANELL DE CONFIGURACIÓ */
+    .config-modal {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.92);
+      z-index: 250;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .config-container {
+      width: 100%;
+      max-width: 780px;
+      background: #1e293b;
+      border: 3px solid #ffcc00;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      max-height: 90vh;
+    }
+
+    .config-tabs {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #334155;
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 100px;
+      padding: 8px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #94a3b8;
+      cursor: pointer;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-family: 'Fredoka', sans-serif;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: #ffcc00;
+      color: #000;
+      font-weight: bold;
+      border-color: #ffcc00;
+    }
+
+    .tab-content {
+      display: none;
+      flex-direction: column;
+      gap: 15px;
+      overflow-y: auto;
+      padding-right: 5px;
+    }
+    .tab-content.active { display: flex; }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 0.85rem;
+      color: #ffcc00;
+      font-weight: 700;
+    }
+
+    .form-control {
+      padding: 10px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #fff;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 120px;
+    }
+
+    .btn-action {
+      background: #22c55e;
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 0.9rem;
+      font-family: 'Fredoka', sans-serif;
+      transition: background 0.2s;
+    }
+    .btn-action:hover { background: #16a34a; }
+
+    .btn-close {
+      background: #ef4444;
+      margin-top: 15px;
+    }
+    .btn-close:hover { background: #dc2626; }
+
+    .q-item {
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    .q-item-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .q-item button {
+      border: none;
+      color: white;
+      padding: 5px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .btn-edit-q {
+      background: #eab308;
+      color: #000 !important;
+      font-weight: bold;
+    }
+
+    .btn-del-q {
+      background: #ef4444;
+    }
+
+    /* MODAL PIN DE SEGURETAT */
+    .pin-modal {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(5px);
+      z-index: 300;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .pin-container {
+      background: #1e293b;
+      border: 3px solid #ffcc00;
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .pin-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.1rem;
+      color: #ffcc00;
+    }
+
+    .pin-input {
+      font-size: 1.5rem;
+      letter-spacing: 12px;
+      text-align: center;
+      padding: 10px;
+      background: #0f172a;
+      border: 2px solid #38bdf8;
+      color: #fff;
+      border-radius: 8px;
+      font-family: monospace;
+      outline: none;
+    }
+
+    .pin-error {
+      color: #ef4444;
+      font-size: 0.8rem;
+      display: none;
+      font-weight: 700;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 5px;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+    }
+  
+    .btn-lang-top {
+      position: absolute;
+      top: 15px;
+      right: 115px;
+      z-index: 200;
+      background: rgba(14, 165, 233, 0.85);
+      border: 2px solid #fff;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: 'Fredoka', sans-serif;
+      transition: all 0.2s;
+    }
+    .btn-lang-top:hover { background: #0284c7; transform: translateY(-2px); }
+
+  
+
+
+
+    /* Opcions de resposta del formulari de preguntes */
+    .opt-block { background: #1e293b; padding: 10px; border-radius: 6px; margin-top: 5px; border: 1px solid #334155; }
+    .opt-block.is-correct { border-color: #22c55e; box-shadow: 0 0 0 1px #22c55e; }
+    .opt-correct-row { display: none; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .opt-correct-row.visible { display: flex; }
+    .opt-correct-row input { width: 18px; height: 18px; cursor: pointer; }
+    .form-group .opt-correct-row label { color: #22c55e; font-size: 0.8rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <!-- PANTALLA DE SELECCIÓ D'IDIOMA -->
+  <div class="lang-screen" id="lang-screen" style="display: flex;">
+    <div class="lang-title" id="txt-lang-title">TRIA L'IDIOMA / SELECT LANGUAGE</div>
+    <div class="lang-subtitle" id="txt-lang-subtitle">Benvingut al Repte dels Cors de Colors</div>
+    <div class="lang-buttons-grid">
+      <button class="btn-lang" onclick="setAppLanguage('va')">Valencià</button>
+      <button class="btn-lang" onclick="setAppLanguage('es')">Castellano</button>
+      <button class="btn-lang" onclick="setAppLanguage('en')">English</button>
+    </div>
+  </div>
+
+  <div id="game-container">
+    <button class="btn-exit-game" id="btn-exit-game" onclick="exitToStartScreen()" style="display: block;">❌ <span id="ui-exit">SORTIR</span></button>
+    <button class="btn-lang-top" id="btn-main-lang" onclick="openLanguageScreen()" style="display: block;">🌐 <span id="ui-lang-top-btn">IDIOMA</span></button>
+    <button class="btn-config" id="btn-main-config" onclick="requestConfigAccess()" style="display: block;">⚙️ <span id="ui-config-btn">CONFIG</span></button>
+
+    <!-- PANTALLA DE PRESENTACIÓ / SELECCIÓ DE NIVELL -->
+    <div class="start-screen" id="start-screen" style="display: none;">
+      <div class="start-title" id="ui-title">El Repte dels Instruments Musicals</div>
+      <div class="start-subtitle">Miguel Castellá</div>
+
+      <div class="gems-tracker-start">
+        <div class="gems-tracker-title" id="ui-gems-tracker-title">✨ EL REPTE DELS 4 INSTRUMENTS MUSICALS:</div>
+        <div class="gems-grid" id="gems-tracker-grid"></div>
+        <button class="btn-reset-gems" onclick="resetGemsProgress()" id="ui-reset-gems">🔄 Reiniciar Instruments</button>
+      </div>
+
+      <div class="start-buttons-group">
+        <button class="btn-start-menu" onclick="openCharSelect(false)" id="ui-level1">⚔️ NIVELL 1 (SENSE TEMPORITZADOR)</button>
+        <button class="btn-start-menu timer-btn" onclick="openCharSelect(true)" id="ui-level2">⏱️ NIVELL 2 (AMB TEMPORITZADOR)</button>
+        </div>
+    </div>
+
+    <!-- PANTALLA SELECCIÓ D'ELEMENT I PERSONATGE -->
+    <div class="char-select-screen" id="char-select-screen">
+      <div class="select-section-title" id="ui-select-gem-title">1. TRIA EL COR PER AQUEST COMBAT</div>
+      <div class="gem-select-grid" id="gem-select-container"></div>
+
+      <div class="select-section-title" id="ui-select-char-title">2. TRIA EL TEU PERSONATGE</div>
+      <div class="char-cards-container">
+        <div class="char-card selected" id="card-p1a" onclick="selectFighter(1)">
+          <div class="char-card-avatar" id="select-avatar-p1a"></div>
+          <div class="char-card-name" id="select-name-p1a">Hermione</div>
+        </div>
+        <div class="char-card" id="card-p1b" onclick="selectFighter(2)">
+          <div class="char-card-avatar" id="select-avatar-p1b"></div>
+          <div class="char-card-name" id="select-name-p1b">Harry Potter</div>
+        </div>
+      </div>
+
+      <button class="btn-start-menu" style="margin-top: 10px;" onclick="confirmSelectionAndStart()" id="ui-enter-combat">🔥 ENTRAR AL COMBAT</button>
+    </div>
+
+    <!-- HUD BARRES DE VIDA -->
+    <div class="hud">
+      <div class="fighter-hud">
+        <div class="fighter-name" id="name-p1">Hermione</div>
+        <div class="fighter-hud-row">
+          <div class="hud-avatar" id="hud-avatar-p1"></div>
+          <div class="fighter-info-col">
+            <div class="health-bar-container">
+              <div class="health-bar" id="hp-p1" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="timer-container">
+        <div class="timer-box" id="match-timer">VS</div>
+        <div class="hud-gems-bar" id="hud-gems-bar"></div>
+      </div>
+
+      <div class="fighter-hud right">
+        <div class="fighter-name" id="name-p2">Voldemort</div>
+        <div class="fighter-hud-row">
+          <div class="hud-avatar" id="hud-avatar-p2"></div>
+          <div class="fighter-info-col">
+            <div class="health-bar-container right">
+              <div class="health-bar" id="hp-p2" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ESCENARI DE LLUITA -->
+    <div class="stage" id="stage-area">
+      <div class="character" id="char-p1"></div>
+      <div class="character" id="char-p2"></div>
+    </div>
+
+    <!-- MODAL POP-UP PREGUNTA -->
+    <div class="modal-overlay" id="quiz-modal" style="display: none;">
+      <div class="modal-quiz">
+        <div class="question-timer-text" id="question-timer-text">⏳ Temps: 10s</div>
+        <div class="question-timer-bar-container" id="question-timer-bar-container">
+          <div class="question-timer-bar" id="question-timer-bar"></div>
+        </div>
+
+        <button type="button" id="btn-speak" onclick="speakCurrent()" title="🔊" style="display:block;margin:0 auto 6px;background:transparent;border:2px solid #38bdf8;color:#fff;border-radius:20px;padding:3px 16px;font-size:1.1rem;cursor:pointer;">🔊</button>
+        <div class="question-title" id="quiz-question"></div>
+        <div class="question-image-container" id="quiz-img-container" style="display: none;">
+          <img id="quiz-question-img" class="question-image" src="" alt="Imatge de la pregunta">
+        </div>
+        <div class="question-audio-container" id="quiz-audio-container" style="display: none;">
+          <audio id="quiz-question-audio" class="question-audio" controls="" src=""></audio>
+        </div>
+        <div class="options-grid" id="quiz-options"></div>
+        <div class="feedback-msg" id="feedback-msg" style="display: none;"></div>
+      </div>
+    </div>
+
+    <!-- PANTALLA RECOMPENSA CONSEGUIDA -->
+    <div class="single-gem-screen" id="single-gem-screen" style="display: none;">
+      <div class="single-gem-card">
+        <div class="single-gem-title" id="single-gem-title-text">🌟 RECOMPENSA CONSEGUIDA! 🌟</div>
+        <div style="display: flex; gap: 20px; align-items: center; justify-content: center;">
+          <div class="single-gem-avatar-big" id="single-gem-avatar"></div>
+          <div class="single-gem-icon-big" id="single-gem-svg-icon"></div>
+        </div>
+        <div class="single-gem-desc" id="single-gem-desc-text"></div>
+        <button class="btn-action btn-review" type="button" style="display:none; width:100%; margin-bottom:8px; background:#38bdf8; color:#0f172a;" onclick="openReview()">📋 REPÀS D'ERRADES</button>
+        <button class="btn-action" style="padding: 12px 24px; font-size: 0.95rem; width: 100%;" onclick="closeSingleGemCelebration()" id="ui-continue-btn">✨ CONTINUAR</button>
+      </div>
+    </div>
+
+    <!-- PANTALLA DE RESULTATS FINALS -->
+    <div class="results-screen" id="results-screen" style="display: none;">
+      <div class="results-card">
+        <div class="results-title" id="results-title">VICTÒRIA!</div>
+        <div class="stats-grid">
+          <div>🎯 <span id="ui-stat-correct">Encerts</span>: <b id="stat-correct" style="color: #22c55e;">0</b></div>
+          <div>❌ <span id="ui-stat-wrong">Fallades</span>: <b id="stat-wrong" style="color: #ef4444;">0</b></div>
+          <div>📊 <span id="ui-stat-accuracy">Precisió</span>: <b id="stat-accuracy" style="color: #38bdf8;">0%</b></div>
+          <div>⏱️ <span id="ui-stat-time">Temps Total</span>: <b id="stat-time" style="color: #fff;">0s</b></div>
+        </div>
+        <button class="btn-action btn-review" type="button" style="display:none; width:100%; margin-bottom:8px; background:#38bdf8; color:#0f172a;" onclick="openReview()">📋 REPÀS D'ERRADES</button>
+        <button class="btn-action" onclick="exitToStartScreen()" id="ui-return-start">🔄 TORNAR A L'INICI</button>
+      </div>
+    </div>
+
+    <!-- PANTALLA 4 ELEMENTS COMPLETATS -->
+    <div class="all-gems-screen" id="all-gems-screen" style="display: none;">
+      <div class="all-gems-title" id="ui-all-gems-title">🌟 ENHORABONA! 🌟</div>
+      <div class="all-gems-avatar" id="all-gems-avatar"></div>
+      <div class="all-gems-grid-display" id="all-gems-display-container"></div>
+      <div class="all-gems-message" id="all-gems-message"></div>
+      <button class="btn-action btn-review" type="button" style="display:none; width:100%; margin-bottom:8px; background:#38bdf8; color:#0f172a;" onclick="openReview()">📋 REPÀS D'ERRADES</button>
+        <button class="btn-action" style="padding: 14px 28px; font-size: 1rem;" onclick="closeAllGemsCelebration()" id="ui-return-menu">🎉 TORNAR AL MENÚ</button>
+    </div>
+
+    <div id="review-modal" style="display:none; position:fixed; inset:0; z-index:100000; background:rgba(2,6,23,0.92); align-items:center; justify-content:center; padding:16px;">
+      <div style="background:#1e293b; border:2px solid #38bdf8; border-radius:12px; padding:16px; width:100%; max-width:640px; max-height:90vh; display:flex; flex-direction:column; gap:10px;">
+        <div id="review-title" style="color:#ffcc00; font-weight:800; font-size:1.1rem; text-align:center;"></div>
+        <div id="review-list" style="overflow-y:auto; flex:1;"></div>
+        <button class="btn-action" type="button" id="review-close" onclick="closeReview()">TANCAR</button>
+      </div>
+    </div>
+
+    <div id="perk-bar" style="display:none; position:fixed; left:8px; bottom:8px; z-index:900; flex-direction:column; gap:4px; pointer-events:none;"></div>
+
+    <!-- MODAL PIN CONFIGURACIÓ -->
+    <div class="pin-modal" id="pin-modal" style="display: none;">
+      <div class="pin-container">
+        <div class="pin-title" id="ui-pin-title">🔒 ACCÉS A CONFIGURACIÓ</div>
+        <p style="font-size: 0.75rem; color: #94a3b8; font-weight: 600;" id="ui-pin-subtitle">Introdueix la contrasenya de 4 xifres:</p>
+        <input type="password" id="pin-input" class="pin-input" maxlength="4" placeholder="••••" autocomplete="off" onkeyup="if(event.key==='Enter') verifyPin()">
+        <div class="pin-error" id="pin-error" style="display: none;">❌ Contrasenya incorrecta</div>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn-action" style="flex: 1; background: #22c55e;" onclick="verifyPin()">OK</button>
+          <button class="btn-action" style="flex: 1; background: #ef4444;" onclick="closePinModal()" id="ui-pin-cancel">CANCEL·LAR</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANELL DE CONFIGURACIÓ -->
+    <div class="config-modal" id="config-modal">
+      <div class="config-container">
+        <div class="config-tabs">
+          <button class="tab-btn active" onclick="switchTab(1)" id="ui-tab1">1. DESAR/CARREGAR</button>
+          <button class="tab-btn" onclick="switchTab(2)" id="ui-tab2">2. PERSONATGES</button>
+          <button class="tab-btn" onclick="switchTab(3)" id="ui-tab3">3. DANY COMBAT</button>
+          <button class="tab-btn" onclick="switchTab(4)" id="ui-tab4">4. PREGUNTES</button>
+          <button class="tab-btn" onclick="switchTab(5)" id="ui-tab5">5. TEMPORITZADOR</button>
+        </div>
+
+        <div class="tab-content active" id="tab-1">
+          <div class="form-group" style="background: #0f172a; padding: 15px; border-radius: 8px; border: 1px solid #38bdf8; gap: 12px;">
+            <label style="color: #38bdf8; font-size: 0.9rem;" id="ui-cfg-save-title">💾 Gestió de Fitxers de Configuració:</label>
+            <p style="font-size: 0.8rem; color: #94a3b8; line-height: 1.4;" id="ui-cfg-save-desc">Pots guardar tots els teus ajustos, preguntes i personatges en un fitxer JSON o descarregar l'aplicació HTML sencera ja configurada.</p>
+            <button class="btn-action" style="background: #2563eb;" onclick="exportConfigJson()" id="ui-btn-export-json">📥 Descarregar Fitxer de Configuració (JSON)</button>
+            <button class="btn-action" style="background: #d97706; margin-top: 4px;" onclick="exportStandaloneHtml()" id="ui-btn-export-html">🌐 Descarregar Aplicació HTML Autònoma</button>
+            <div style="margin-top: 10px;">
+              <label style="font-size: 0.8rem; color: #ffcc00; display: block; margin-bottom: 5px;" id="ui-cfg-load-label">Carregar fitxer JSON guardat:</label>
+              <input type="file" accept=".json" class="form-control" onchange="importConfigJson(event)">
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-2">
+          <div class="form-group">
+            <label id="ui-lbl-p1a">Nom Personatge 1A:</label>
+            <input type="text" id="cfg-name-p1a" class="form-control">
+          </div>
+          <div class="form-group">
+            <label id="ui-lbl-img1a">Imatge Personatge 1A (URL o fitxer):</label>
+            <input type="text" id="cfg-img-p1a" class="form-control">
+            <input type="file" accept="image/*" onchange="uploadImg(event, 'cfg-img-p1a')">
+          </div>
+          <hr style="border-color: #334155; margin: 10px 0;">
+          <div class="form-group">
+            <label id="ui-lbl-p1b">Nom Personatge 1B (Segon Personatge Alumne):</label>
+            <input type="text" id="cfg-name-p1b" class="form-control">
+          </div>
+          <div class="form-group">
+            <label id="ui-lbl-img1b">Imatge Personatge 1B (URL o fitxer):</label>
+            <input type="text" id="cfg-img-p1b" class="form-control">
+            <input type="file" accept="image/*" onchange="uploadImg(event, 'cfg-img-p1b')">
+          </div>
+          <hr style="border-color: #334155; margin: 10px 0;">
+          <div class="form-group">
+            <label id="ui-lbl-p2">Nom Oponent:</label>
+            <input type="text" id="cfg-name-p2" class="form-control">
+          </div>
+          <div class="form-group">
+            <label id="ui-lbl-img2">Imatge Oponent (URL o fitxer):</label>
+            <input type="text" id="cfg-img-p2" class="form-control">
+            <input type="file" accept="image/*" onchange="uploadImg(event, 'cfg-img-p2')">
+          </div>
+          <hr style="border-color: #334155; margin: 10px 0;">
+          <div class="form-group">
+            <label id="ui-lbl-bg">Imatge de Fons Escenari (URL o fitxer):</label>
+            <input type="text" id="cfg-bg-img" class="form-control">
+            <input type="file" accept="image/*" onchange="uploadImg(event, 'cfg-bg-img')">
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-3">
+          <div class="form-group">
+            <label id="ui-lbl-dmg-deal">Dany que fas en encertar una pregunta normal (HP):</label>
+            <input type="number" id="cfg-damage-deal" class="form-control" min="5" max="100">
+          </div>
+          <div class="form-group">
+            <label id="ui-lbl-dmg-super">Dany del SUPER COMBO en rua de 5 encerts (HP):</label>
+            <input type="number" id="cfg-damage-super" class="form-control" min="10" max="100">
+          </div>
+          <div class="form-group">
+            <label id="ui-lbl-dmg-rec">Dany que et fan en fallar (HP):</label>
+            <input type="number" id="cfg-damage-receive" class="form-control" min="5" max="100">
+          </div>
+          <div class="form-group" style="background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #22c55e; gap: 8px; margin-top: 10px;">
+            <label id="ui-perk-title" style="color: #22c55e; font-size: 0.9rem;">🎁 Avantatges dels instruments aconseguits</label>
+            <label id="ui-perk-bonus-lbl">🔴 Cor Roig: dany extra en encertar (HP):</label>
+            <input type="number" id="cfg-perk-bonus" class="form-control" min="0" max="100" value="5">
+            <label id="ui-perk-shield-lbl">🔵 Cor Blau: dany que es resta en fallar (HP):</label>
+            <input type="number" id="cfg-perk-shield" class="form-control" min="0" max="100" value="5">
+            <label id="ui-perk-super-lbl">🟡 Cor Groc: dany del súper atac (1 per batalla, HP):</label>
+            <input type="number" id="cfg-perk-super" class="form-control" min="0" max="100" value="25">
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-4">
+          <div class="form-group" style="background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #38bdf8;">
+            <label style="color: #38bdf8;" id="ui-lbl-bulk">📋 Importar Preguntes en Bloc (Copiar i Enganxar):</label>
+            <textarea id="bulk-import-text" class="form-control" placeholder="Quina és la capital de Catalunya?
+[IMG: https://exemple.com/mapa.jpg]
+[AUDIO: https://exemple.com/so.mp3]
+*A) Barcelona
+B) Girona
+C) Lleida
+D) Tarragona"></textarea>
+            <p style="font-size: 0.72rem; color: #94a3b8; line-height: 1.4;">Les respostes es mantenen en l'ordre escrit; la correcta es marca amb *. Si no vols que es barregen en jugar, afig una línia <b>[ORDRE FIX]</b> dins de la pregunta.</p>
+            <button class="btn-action" style="margin-top: 8px; background: #0284c7;" onclick="importBulkQuestions()" id="ui-btn-import">📥 IMPORTAR TEXT</button>
+          </div>
+          <hr style="border-color: #334155; margin: 10px 0;">
+          <div class="form-group" style="background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #ffcc00;">
+            <label id="form-q-title" style="color: #ffcc00; font-size: 0.9rem;">Afegir una pregunta manualment:</label>
+            <input type="hidden" id="edit-q-index" value="-1">
+            <div class="form-group">
+              <label id="ui-lbl-qtext">Text de la pregunta:</label>
+              <input type="text" id="new-q-text" class="form-control" placeholder="Text de la pregunta">
+            </div>
+            <div class="form-group">
+              <label id="ui-lbl-qimg">Imatge de la pregunta (URL o fitxer) *opcional:</label>
+              <input type="text" id="new-q-img" class="form-control" placeholder="https://exemple.com/imatge.png">
+              <input type="file" accept="image/*" onchange="uploadImg(event, 'new-q-img')">
+            </div>
+            <div class="form-group">
+              <label id="ui-lbl-qaudio">So de la pregunta (URL o fitxer d'àudio) *opcional:</label>
+              <input type="text" id="new-q-audio" class="form-control" placeholder="https://exemple.com/audio.mp3">
+              <input type="file" accept="audio/*" onchange="uploadImg(event, 'new-q-audio')">
+            </div>
+            
+
+            <div class="checkbox-row" style="margin-top: 8px;">
+              <input type="checkbox" id="new-q-shuffle" checked="" onchange="onShuffleToggle()">
+              <label for="new-q-shuffle" id="ui-lbl-shuffle" style="color: #fff; cursor: pointer; font-size: 0.85rem; font-weight: 700;">🔀 Barrejar les respostes en cada pregunta</label>
+            </div>
+            <p id="shuffle-hint" style="font-size: 0.72rem; color: #94a3b8; line-height: 1.4;"></p>
+
+            <details style="margin: 8px 0;">
+              <summary id="ui-tr-summary" style="color: #38bdf8; cursor: pointer; font-weight: 700; font-size: 0.85rem;">🌐 Traduccions de la pregunta (opcional)</summary>
+              <div id="new-q-tr-container"></div>
+            </details>
+
+            <div class="opt-block" id="opt-block-0">
+              <label id="ui-lbl-optA" style="color: #e74c3c; font-size: 0.8rem; margin-bottom: 6px; display: block;">Opció A:</label>
+              <div class="opt-correct-row" id="opt-correct-row-0">
+                <input type="checkbox" id="new-q-correct0" onchange="onCorrectChange(0)">
+                <label for="new-q-correct0">✅ Aquesta és la resposta correcta</label>
+              </div>
+              <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                <input type="text" id="new-q-opt0" class="form-control" placeholder="Text opció A" style="flex: 2;">
+                <input type="text" id="new-q-opt0-img" class="form-control" placeholder="URL imatge opció A (opcional)" style="flex: 2;">
+              </div>
+              <input type="file" accept="image/*" onchange="uploadImg(event, 'new-q-opt0-img')" style="font-size: 0.75rem;">
+            </div>
+
+            <div class="opt-block" id="opt-block-1">
+              <label id="ui-lbl-optB" style="color: #3b82f6; font-size: 0.8rem; margin-bottom: 6px; display: block;">Opció B:</label>
+              <div class="opt-correct-row" id="opt-correct-row-1">
+                <input type="checkbox" id="new-q-correct1" onchange="onCorrectChange(1)">
+                <label for="new-q-correct1">✅ Aquesta és la resposta correcta</label>
+              </div>
+              <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                <input type="text" id="new-q-opt1" class="form-control" placeholder="Text opció B" style="flex: 2;">
+                <input type="text" id="new-q-opt1-img" class="form-control" placeholder="URL imatge opció B (opcional)" style="flex: 2;">
+              </div>
+              <input type="file" accept="image/*" onchange="uploadImg(event, 'new-q-opt1-img')" style="font-size: 0.75rem;">
+            </div>
+
+            <div class="opt-block" id="opt-block-2">
+              <label id="ui-lbl-optC" style="color: #22c55e; font-size: 0.8rem; margin-bottom: 6px; display: block;">Opció C:</label>
+              <div class="opt-correct-row" id="opt-correct-row-2">
+                <input type="checkbox" id="new-q-correct2" onchange="onCorrectChange(2)">
+                <label for="new-q-correct2">✅ Aquesta és la resposta correcta</label>
+              </div>
+              <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                <input type="text" id="new-q-opt2" class="form-control" placeholder="Text opció C" style="flex: 2;">
+                <input type="text" id="new-q-opt2-img" class="form-control" placeholder="URL imatge opció C (opcional)" style="flex: 2;">
+              </div>
+              <input type="file" accept="image/*" onchange="uploadImg(event, 'new-q-opt2-img')" style="font-size: 0.75rem;">
+            </div>
+
+            <div class="opt-block" id="opt-block-3">
+              <label id="ui-lbl-optD" style="color: #eab308; font-size: 0.8rem; margin-bottom: 6px; display: block;">Opció D:</label>
+              <div class="opt-correct-row" id="opt-correct-row-3">
+                <input type="checkbox" id="new-q-correct3" onchange="onCorrectChange(3)">
+                <label for="new-q-correct3">✅ Aquesta és la resposta correcta</label>
+              </div>
+              <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                <input type="text" id="new-q-opt3" class="form-control" placeholder="Text opció D" style="flex: 2;">
+                <input type="text" id="new-q-opt3-img" class="form-control" placeholder="URL imatge opció D (opcional)" style="flex: 2;">
+              </div>
+              <input type="file" accept="image/*" onchange="uploadImg(event, 'new-q-opt3-img')" style="font-size: 0.75rem;">
+            </div>
+
+            <div style="display: flex; gap: 8px; margin-top: 12px;">
+              <button class="btn-action" id="btn-save-q" style="flex: 1;" onclick="addOrUpdateQuestion()">+ AFEGIR PREGUNTA</button>
+              <button class="btn-action" id="btn-cancel-edit-q" style="flex: 1; background: #64748b; display: none;" onclick="resetQuestionForm()">CANCEL·LAR EDICIÓ</button>
+            </div>
+          </div>
+          <label style="color: #ffcc00; font-size: 0.85rem; margin-top: 15px;" id="ui-lbl-qlist">Llista de Preguntes Actuals:</label>
+          <div id="questions-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        </div>
+
+        <div class="tab-content" id="tab-5">
+          <div class="form-group" style="background: #0f172a; padding: 15px; border-radius: 8px; border: 1px solid #ffcc00; gap: 10px; margin-bottom: 12px;">
+            <label style="color: #ffcc00; font-size: 0.9rem;" id="ui-cfg-general">🛠️ General</label>
+            <label id="ui-cfg-title-lbl">📝 Títol del joc:</label>
+            <input type="text" id="cfg-app-title" class="form-control" maxlength="60" placeholder="El Repte dels Instruments Musicals">
+            <div class="checkbox-row">
+              <input type="checkbox" id="cfg-auto-read">
+              <label for="cfg-auto-read" id="ui-cfg-autoread-lbl" style="color: #fff; cursor: pointer;">Llegir cada pregunta automàticament en veu alta</label>
+            </div>
+            <label id="ui-cfg-extra-lbl">Segons extra en preguntes amb imatge o àudio (Nivell 2):</label>
+            <input type="number" id="cfg-extra-time" class="form-control" min="0" max="60" value="5">
+            <label id="ui-cfg-pin-lbl">🔑 Canviar contrasenya (4 xifres):</label>
+            <input type="password" id="cfg-new-pin" class="form-control" maxlength="4" inputmode="numeric" autocomplete="new-password">
+            <button class="btn-action" type="button" onclick="changePin()" id="ui-cfg-pin-btn">CANVIAR CONTRASENYA</button>
+          </div>
+          <div class="form-group" style="background: #0f172a; padding: 15px; border-radius: 8px; border: 1px solid #38bdf8; gap: 12px;">
+            <label style="color: #38bdf8; font-size: 0.9rem;" id="ui-timer-cfg-title">⏱️ Configuració del Temporitzador per Pregunta:</label>
+            <div class="checkbox-row">
+              <input type="checkbox" id="cfg-timer-enabled">
+              <label for="cfg-timer-enabled" style="color: #fff; cursor: pointer;" id="ui-timer-enable-lbl">Activar temporitzador per defecte</label>
+            </div>
+            <div class="form-group" style="margin-top: 10px;">
+              <label id="ui-timer-sec-lbl">Temps per respondre cada pregunta (segons):</label>
+              <input type="number" id="cfg-timer-seconds" class="form-control" min="1" max="60" value="10">
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-action" style="margin-top: 15px;" onclick="saveConfig()" id="ui-save-apply">GUARDAR I APLICAR</button>
+        <button class="btn-action btn-close" onclick="closeConfig()" id="ui-config-cancel">CANCEL·LAR</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Còpia "neta" del document tal com s'ha carregat (abans que cap codi el modifique).
+    // Serveix de base per generar l'aplicació HTML autònoma.
+    const PRISTINE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+    function sha256(ascii){
+  const rr=(v,a)=>(v>>>a)|(v<<(32-a));
+  const mp=Math.pow, mw=mp(2,32); let result='';
+  const words=[]; const abl=ascii.length*8;
+  let hash=[], k=[], pc=0; const isc={};
+  for(let c=2;pc<64;c++){ if(!isc[c]){ for(let i=0;i<313;i+=c) isc[i]=c; hash[pc]=(mp(c,.5)*mw)|0; k[pc++]=(mp(c,1/3)*mw)|0; } }
+  ascii+='\x80'; while(ascii.length%64-56) ascii+='\x00';
+  for(let i=0;i<ascii.length;i++){ words[i>>2]|=ascii.charCodeAt(i)<<((3-i)%4)*8; }
+  words[words.length]=((abl/mw)|0); words[words.length]=abl;
+  for(let j=0;j<words.length;){
+    const w=words.slice(j,j+=16); const old=hash; hash=hash.slice(0,8);
+    for(let i=0;i<64;i++){
+      const w15=w[i-15], w2=w[i-2], a=hash[0], e=hash[4];
+      const t1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+      const t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash=[(t1+t2)|0].concat(hash); hash[4]=(hash[4]+t1)|0;
+    }
+    for(let i=0;i<8;i++) hash[i]=(hash[i]+old[i])|0;
+  }
+  for(let i=0;i<8;i++) for(let j=3;j+1;j--){ const b=(hash[i]>>(j*8))&255; result+=((b<16)?0:'')+b.toString(16); }
+  return result;
+}
+
+    const DEFAULT_PIN_HASH = "fd4d500c4386e6fbf58a488b68672ee6aa3e42dafcc225c40b53a886fcc88c65";
+    const hashPin = p => sha256("instruments:" + p);
+    let pinFails = 0, pinLockUntil = 0;
+
+    const GEM_TYPES = [
+      { id: 'guitarra', nameKey: 'guitarra', color: '#e11d48', svg: `<div style="font-size: 2.2rem; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">🎸</div>` },
+      { id: 'saxo', nameKey: 'saxo', color: '#2563eb', svg: `<div style="font-size: 2.2rem; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">🎷</div>` },
+      { id: 'violí', nameKey: 'violí', color: '#16a34a', svg: `<div style="font-size: 2.2rem; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">🎻</div>` },
+      { id: 'piano', nameKey: 'piano', color: '#eab308', svg: `<div style="font-size: 2.2rem; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">🎹</div>` }
+    ];
+
+    const I18N = {
+      va: {
+        langTitle: "TRIA L'IDIOMA / SELECT LANGUAGE",
+        subTitle: "Benvingut al Repte dels Cors de Colors",
+        btnVa: "Valencià", btnEs: "Castellano", btnEn: "English",
+        title: "El Repte dels Instruments Musicals", subtitle: "Miguel Castellá",
+        gemsTitle: "✨ EL REPTE DELS 4 INSTRUMENTS MUSICALS:",
+        btnResetGems: "🔄 Reiniciar Instruments",
+        btnLevel1: "⚔️ NIVELL 1 (SENSE TEMPORITZADOR)",
+        btnLevel2: "⏱️ NIVELL 2 (AMB TEMPORITZADOR)",
+        btnConfig: "⚙️ CONFIGURACIÓ",
+        btnChangeLangMain: "🌐 CANVIAR D'IDIOMA",
+        selectGemTitle: "1. TRIA EL COR PER AQUEST COMBAT",
+        selectCharTitle: "2. TRIA EL TEU PERSONATGE",
+        enterCombat: "🔥 ENTRAR AL COMBAT",
+        exit: "SORTIR", configBtn: "CONFIG", langBtn: "IDIOMA",
+        vs: "VS", timerDefault: "⏳ Temps: ",
+        victory: "VICTÒRIA!", defeat: "GAME OVER!",
+        btnReturnStart: "🔄 TORNAR A L'INICI",
+        allGemsTitle: "🌟 ENHORABONA! 🌟",
+        allGemsMsg: "Has completat el repte aconseguint els 4 instruments de colors amb èxit! Ets el mestre suprem!",
+        singleGemTitle: "🌟 RECOMPENSA CONSEGUIDA! 🌟",
+        continueBtn: "✨ CONTINUAR", btnReturnMenu: "🎉 TORNAR AL MENÚ",
+        pinTitle: "🔒 ACCÉS A CONFIGURACIÓ", pinSubtitle: "Introdueix la contrasenya de 4 xifres:",
+        pinError: "❌ Contrasenya incorrecta", cancel: "CANCEL·LAR",
+        tab1: "1. DESAR/CARREGAR", tab2: "2. PERSONATGES", tab3: "3. DANY COMBAT", tab4: "4. PREGUNTES", tab5: "5. TEMPORITZADOR",
+        saveApply: "GUARDAR I APLICAR", msgMinOneQ: "⚠️ Heu de mantenir com a mínim 1 pregunta.",
+        gems: { guitarra: "Guitarra", saxo: "Saxo", violí: "Violí", piano: "Piano" },
+        defaultQuestions: [
+          { q: "Quina veu no és masculina:", options: ["Mezzosoprano", "Tenor", "Baríton", "Baix"], correct: 0 },
+          { q: "Quina veu no és femenina:", options: ["Tenor", "Soprano", "Mezzosoprano", "Contralt"], correct: 0 },
+          { q: "Nom de la veu masculina més aguda:", options: ["Tenor", "Baix", "Baríton", "Baix-baríton"], correct: 0 },
+          { q: "Nom de la veu femenina mitja:", options: ["Mezzosoprano", "Soprano", "Contralt", "Sopranista"], correct: 0 },
+          { q: "Noms de les tres veus femenines:", options: ["Soprano, Mezzosoprano i Contralt", "Tenor, Baríton i Baix", "Soprano, Tenor i Baix", "Contralt, Baríton i Tenor"], correct: 0 },
+          { q: "Nom d’un cor de veus d’home i de dona:", options: ["Cor mixt", "Cor d'homes", "Cor de dones", "Cor infantil"], correct: 0 },
+          { q: "Noms de les veus masculines:", options: ["Tenor, Baríton i Baix", "Soprano, Mezzosoprano i Contralt", "Soprano, Tenor i Baix", "Contralt, Baríton i Tenor"], correct: 0 },
+          { q: "Nom de la veu masculina greu:", options: ["Baix", "Tenor", "Baríton", "Contralt"], correct: 0 },
+          { q: "Nom de la veu femenina més aguda:", options: ["Soprano", "Mezzosoprano", "Contralt", "Tenor"], correct: 0 },
+          { q: "Nom d’un cor de veus de dona:", options: ["Cor de veus blanques o femenines", "Cor mixt", "Cor d'homes", "Cor de cambra"], correct: 0 }
+        ]
+      },
+      es: {
+        langTitle: "SELECCIONA EL IDIOMA / SELECT LANGUAGE",
+        subTitle: "Bienvenido al Reto de los Instrumentos Musicales",
+        btnVa: "Valencià", btnEs: "Castellano", btnEn: "English",
+        title: "El Reto de los Instrumentos Musicales", subtitle: "Miguel Castellá",
+        gemsTitle: "✨ EL RETO DE LOS 4 CORAZONES DE COLORES:",
+        btnResetGems: "🔄 Reiniciar Instrumentos",
+        btnLevel1: "⚔️ NIVEL 1 (SIN TEMPORIZADOR)",
+        btnLevel2: "⏱️ NIVEL 2 (CON TEMPORIZADOR)",
+        btnConfig: "⚙️ CONFIGURACIÓN",
+        btnChangeLangMain: "🌐 CAMBIAR DE IDIOMA",
+        selectGemTitle: "1. ELIGE EL CORAZÓN PARA ESTE COMBATE",
+        selectCharTitle: "2. ELIGE TU PERSONAJE",
+        enterCombat: "🔥 ENTRAR AL COMBATE",
+        exit: "SALIR", configBtn: "CONFIG", langBtn: "IDIOMA",
+        vs: "VS", timerDefault: "⏳ Tiempo: ",
+        victory: "¡VICTORIA!", defeat: "¡GAME OVER!",
+        btnReturnStart: "🔄 VOLVER AL INICIO",
+        allGemsTitle: "🌟 ¡ENHORABUENA! 🌟",
+        allGemsMsg: "¡Has completado el reto consiguiendo los 4 corazones de colores con éxito! ¡Eres el maestro supremo!",
+        singleGemTitle: "🌟 ¡RECOMPENSA CONSEGUIDA! 🌟",
+        continueBtn: "✨ CONTINUAR", btnReturnMenu: "🎉 VOLVER AL MENÚ",
+        pinTitle: "🔒 ACCESO A CONFIGURACIÓN", pinSubtitle: "Introduce la contraseña de 4 cifras:",
+        pinError: "❌ Contraseña incorrecta", cancel: "CANCELAR",
+        tab1: "1. GUARDAR/CARGAR", tab2: "2. PERSONAJES", tab3: "3. DAÑO COMBATE", tab4: "4. PREGUNTAS", tab5: "5. TEMPORIZADOR",
+        saveApply: "GUARDAR Y APLICAR", msgMinOneQ: "⚠️ Debes mantener como mínimo 1 pregunta.",
+        gems: { guitarra: "Guitarra", saxo: "Saxo", violí: "Violín", piano: "Piano" },
+        defaultQuestions: [
+          { q: "¿Qué voz no es masculina?", options: ["Mezzosoprano", "Tenor", "Barítono", "Bajo"], correct: 0 },
+          { q: "¿Qué voz no es femenina?", options: ["Tenor", "Soprano", "Mezzosoprano", "Contralto"], correct: 0 },
+          { q: "Nombre de la voz masculina más aguda:", options: ["Tenor", "Bajo", "Barítono", "Bajo-barítono"], correct: 0 },
+          { q: "Nombre de la voz femenina media:", options: ["Mezzosoprano", "Soprano", "Contralto", "Sopranista"], correct: 0 },
+          { q: "Nombres de las tres voces femeninas:", options: ["Soprano, Mezzosoprano y Contralto", "Tenor, Barítono y Bajo", "Soprano, Tenor y Bajo", "Contralto, Barítono y Tenor"], correct: 0 },
+          { q: "Nombre de un coro de voces de hombre y de mujer:", options: ["Coro mixto", "Coro de hombres", "Coro de mujeres", "Coro infantil"], correct: 0 },
+          { q: "Nombres de las voces masculinas:", options: ["Tenor, Barítono y Bajo", "Soprano, Mezzosoprano y Contralto", "Soprano, Tenor y Bajo", "Contralto, Barítono y Tenor"], correct: 0 },
+          { q: "Nombre de la voz masculina grave:", options: ["Bajo", "Tenor", "Barítono", "Contralto"], correct: 0 },
+          { q: "Nombre de la voz femenina más aguda:", options: ["Soprano", "Mezzosoprano", "Contralto", "Tenor"], correct: 0 },
+          { q: "Nombre de un coro de voces de mujer:", options: ["Coro de voces blancas o femeninas", "Coro mixto", "Coro de hombres", "Coro de cámara"], correct: 0 }
+        ]
+      },
+      en: {
+        langTitle: "CHOOSE LANGUAGE / TRIAR IDIOMA",
+        subTitle: "Welcome to the Musical Instruments Challenge",
+        btnVa: "Valencià", btnEs: "Castellano", btnEn: "English",
+        title: "The Musical Instruments Challenge", subtitle: "Miguel Castellá",
+        gemsTitle: "✨ THE 4 COLORED HEARTS CHALLENGE:",
+        btnResetGems: "🔄 Reset Instruments",
+        btnLevel1: "⚔️ LEVEL 1 (NO TIMER)",
+        btnLevel2: "⏱️ LEVEL 2 (WITH TIMER)",
+        btnConfig: "⚙️ SETTINGS",
+        btnChangeLangMain: "🌐 CHANGE LANGUAGE",
+        selectGemTitle: "1. CHOOSE THE HEART FOR THIS BATTLE",
+        selectCharTitle: "2. CHOOSE YOUR CHARACTER",
+        enterCombat: "🔥 ENTER BATTLE",
+        exit: "EXIT", configBtn: "CONFIG", langBtn: "LANGUAGE",
+        vs: "VS", timerDefault: "⏳ Time: ",
+        victory: "VICTORY!", defeat: "GAME OVER!",
+        btnReturnStart: "🔄 RETURN TO HOME",
+        allGemsTitle: "🌟 CONGRATULATIONS! 🌟",
+        allGemsMsg: "You have successfully collected all 4 colored hearts! You are the supreme master!",
+        singleGemTitle: "🌟 REWARD UNLOCKED! 🌟",
+        continueBtn: "✨ CONTINUE", btnReturnMenu: "🎉 RETURN TO MENU",
+        pinTitle: "🔒 SETTINGS ACCESS", pinSubtitle: "Enter the 4-digit password:",
+        pinError: "❌ Incorrect password", cancel: "CANCEL",
+        tab1: "1. SAVE/LOAD", tab2: "2. CHARACTERS", tab3: "3. BATTLE DAMAGE", tab4: "4. QUESTIONS", tab5: "5. TIMER",
+        saveApply: "SAVE & APPLY", msgMinOneQ: "⚠️ You must keep at least 1 question.",
+        gems: { guitarra: "Guitar", saxo: "Saxophone", violí: "Violin", piano: "Piano" },
+        defaultQuestions: [
+          { q: "Which voice is not male?", options: ["Mezzosoprano", "Tenor", "Baritone", "Bass"], correct: 0 },
+          { q: "Which voice is not female?", options: ["Tenor", "Soprano", "Mezzosoprano", "Contralto"], correct: 0 },
+          { q: "Name of the highest male voice:", options: ["Tenor", "Bass", "Baritone", "Bass-baritone"], correct: 0 },
+          { q: "Name of the middle female voice:", options: ["Mezzosoprano", "Soprano", "Contralto", "Sopranist"], correct: 0 },
+          { q: "Names of the three female voices:", options: ["Soprano, Mezzosoprano and Contralto", "Tenor, Baritone and Bass", "Soprano, Tenor and Bass", "Contralto, Baritone and Tenor"], correct: 0 },
+          { q: "Name of a mixed choir of men and women:", options: ["Mixed choir", "Men's choir", "Women's choir", "Children's choir"], correct: 0 },
+          { q: "Names of the male voices:", options: ["Tenor, Baritone and Bass", "Soprano, Mezzosoprano and Contralto", "Soprano, Tenor and Bass", "Contralto, Baritone and Tenor"], correct: 0 },
+          { q: "Name of the lowest male voice:", options: ["Bass", "Tenor", "Baritone", "Contralto"], correct: 0 },
+          { q: "Name of the highest female voice:", options: ["Soprano", "Mezzosoprano", "Contralto", "Tenor"], correct: 0 },
+          { q: "Name of a women's choir:", options: ["White or women's voices choir", "Mixed choir", "Men's choir", "Chamber choir"], correct: 0 }
+        ]
+      }
+    };
+
+    let currentLang = localStorage.getItem('quiz_fighter_lang') || 'va';
+    const I18N_X = {
+      va: { timeout: "⏰ TEMPS ESGOTAT!", wrong: "❌ RESPOSTA INCORRECTA!", timeoutShort: "¡TEMPS ESGOTAT!", failedShort: "¡FALLAT!",
+        done: "ACONSEGUIT 🏆", pending: "PENDENT 🔒", addQLbl: "Afegir una pregunta manualment:", addQBtn: "+ AFEGIR PREGUNTA",
+        saveQBtn: "💾 GUARDAR CANVIS", editQLbl: "Modificar Pregunta #", options: "opcions", edit: "✏️ Editar", del: "🗑️ Esborrar",
+        fixedTip: "Ordre fix: les respostes no es barregen", shuffleTip: "Les respostes es barregen",
+        pinLocked: "⏳ Massa intents. Espera {s} segons.", pinFormat: "La contrasenya ha de tindre 4 xifres.", pinChanged: "✅ Contrasenya canviada.",
+        newPinLbl: "🔑 Canviar contrasenya (4 xifres):", changePinBtn: "CANVIAR CONTRASENYA", titleLbl: "📝 Títol del joc:", generalLbl: "🛠️ General",
+        memFull: "⚠️ No s'ha pogut guardar al navegador: memòria plena (imatges o àudios massa pesats). Descarrega el fitxer de configuració (JSON) per no perdre els canvis.",
+        needQ: "Com a mínim has d'escriure la pregunta i 2 opcions vàlides.",
+        correctEmpty: "L'opció correcta ({l}) està buida. Escriu-hi un text o una imatge, o marca'n una altra com a correcta.",
+        pasteFirst: "Enganxa primer un text amb preguntes.", imported: "S'han importat {n} preguntes correctament!",
+        noFormat: "No s'ha pogut detectar cap format de pregunta vàlid.", cfgLoaded: "Configuració carregada correctament!",
+        cfgBad: "El format del fitxer JSON no és vàlid.", cfgReadErr: "Error al llegir el fitxer JSON.", noStandalone: "No s'ha pogut generar l'aplicació HTML autònoma." },
+      es: { timeout: "⏰ ¡TIEMPO AGOTADO!", wrong: "❌ ¡RESPUESTA INCORRECTA!", timeoutShort: "¡TIEMPO AGOTADO!", failedShort: "¡FALLO!",
+        done: "CONSEGUIDO 🏆", pending: "PENDIENTE 🔒", addQLbl: "Añadir una pregunta manualmente:", addQBtn: "+ AÑADIR PREGUNTA",
+        saveQBtn: "💾 GUARDAR CAMBIOS", editQLbl: "Modificar pregunta #", options: "opciones", edit: "✏️ Editar", del: "🗑️ Borrar",
+        fixedTip: "Orden fijo: las respuestas no se mezclan", shuffleTip: "Las respuestas se mezclan",
+        pinLocked: "⏳ Demasiados intentos. Espera {s} segundos.", pinFormat: "La contraseña debe tener 4 cifras.", pinChanged: "✅ Contraseña cambiada.",
+        newPinLbl: "🔑 Cambiar contraseña (4 cifras):", changePinBtn: "CAMBIAR CONTRASEÑA", titleLbl: "📝 Título del juego:", generalLbl: "🛠️ General",
+        memFull: "⚠️ No se ha podido guardar en el navegador: memoria llena (imágenes o audios demasiado pesados). Descarga el archivo de configuración (JSON) para no perder los cambios.",
+        needQ: "Como mínimo debes escribir la pregunta y 2 opciones válidas.",
+        correctEmpty: "La opción correcta ({l}) está vacía. Escribe un texto o una imagen, o marca otra como correcta.",
+        pasteFirst: "Pega primero un texto con preguntas.", imported: "¡Se han importado {n} preguntas correctamente!",
+        noFormat: "No se ha podido detectar ningún formato de pregunta válido.", cfgLoaded: "¡Configuración cargada correctamente!",
+        cfgBad: "El formato del archivo JSON no es válido.", cfgReadErr: "Error al leer el archivo JSON.", noStandalone: "No se ha podido generar la aplicación HTML autónoma." },
+      en: { timeout: "⏰ TIME'S UP!", wrong: "❌ WRONG ANSWER!", timeoutShort: "TIME'S UP!", failedShort: "MISSED!",
+        done: "UNLOCKED 🏆", pending: "PENDING 🔒", addQLbl: "Add a question manually:", addQBtn: "+ ADD QUESTION",
+        saveQBtn: "💾 SAVE CHANGES", editQLbl: "Edit question #", options: "options", edit: "✏️ Edit", del: "🗑️ Delete",
+        fixedTip: "Fixed order: answers are not shuffled", shuffleTip: "Answers are shuffled",
+        pinLocked: "⏳ Too many attempts. Wait {s} seconds.", pinFormat: "The password must have 4 digits.", pinChanged: "✅ Password changed.",
+        newPinLbl: "🔑 Change password (4 digits):", changePinBtn: "CHANGE PASSWORD", titleLbl: "📝 Game title:", generalLbl: "🛠️ General",
+        memFull: "⚠️ Could not save in the browser: storage full (images or audio too large). Download the configuration file (JSON) so you don't lose your changes.",
+        needQ: "You must write at least the question and 2 valid options.",
+        correctEmpty: "The correct option ({l}) is empty. Write a text or an image, or mark another one as correct.",
+        pasteFirst: "Paste a text with questions first.", imported: "{n} questions imported successfully!",
+        noFormat: "No valid question format could be detected.", cfgLoaded: "Configuration loaded successfully!",
+        cfgBad: "The JSON file format is not valid.", cfgReadErr: "Error reading the JSON file.", noStandalone: "The standalone HTML app could not be generated." }
+    };
+    Object.assign(I18N_X.va, { review: "📋 REPÀS D'ERRADES", reviewTitle: "Preguntes fallades", yourAnswer: "La teua resposta", correctAns: "Resposta correcta", noAnswer: "(sense resposta)", close: "TANCAR",
+      speak: "Llegir en veu alta", autoRead: "Llegir cada pregunta automàticament en veu alta", extraTime: "Segons extra en preguntes amb imatge o àudio (Nivell 2):",
+      trSummary: "🌐 Traduccions de la pregunta (opcional)" });
+    Object.assign(I18N_X.es, { review: "📋 REPASO DE FALLOS", reviewTitle: "Preguntas falladas", yourAnswer: "Tu respuesta", correctAns: "Respuesta correcta", noAnswer: "(sin respuesta)", close: "CERRAR",
+      speak: "Leer en voz alta", autoRead: "Leer cada pregunta automáticamente en voz alta", extraTime: "Segundos extra en preguntas con imagen o audio (Nivel 2):",
+      trSummary: "🌐 Traducciones de la pregunta (opcional)" });
+    Object.assign(I18N_X.en, { review: "📋 REVIEW MISTAKES", reviewTitle: "Missed questions", yourAnswer: "Your answer", correctAns: "Correct answer", noAnswer: "(no answer)", close: "CLOSE",
+      speak: "Read aloud", autoRead: "Read each question aloud automatically", extraTime: "Extra seconds for questions with image or audio (Level 2):",
+      trSummary: "🌐 Question translations (optional)" });
+
+    Object.assign(I18N_X.va, { hitShort: "¡ENCERT!", dodged: "💨 ¡ESQUIVAT!", superHit: "⚡ ¡SÚPER ATAC!",
+      perk_guitarra: "Avantatge: +{n} de dany en els teus atacs", perk_saxo: "Avantatge: -{n} de dany rebut en fallar",
+      perk_violí: "Avantatge: esquives 1 atac rival per batalla", perk_piano: "Avantatge: 1 súper atac de {n} de dany per batalla",
+      perkUsed: "(gastat)", perkCfgTitle: "🎁 Avantatges dels instruments aconseguits", perkBonusLbl: "🔴 Cor Roig: dany extra en encertar (HP):",
+      perkShieldLbl: "🔵 Cor Blau: dany que es resta en fallar (HP):", perkSuperLbl: "🟡 Cor Groc: dany del súper atac (1 per batalla, HP):",
+      gotGem: "{p} ha aconseguit: {g}! ({n}/4)" });
+    Object.assign(I18N_X.es, { hitShort: "¡ACIERTO!", dodged: "💨 ¡ESQUIVADO!", superHit: "⚡ ¡SUPER ATAQUE!",
+      perk_guitarra: "Ventaja: +{n} de daño en tus ataques", perk_saxo: "Ventaja: -{n} de daño recibido al fallar",
+      perk_violí: "Ventaja: esquivas 1 ataque rival por batalla", perk_piano: "Ventaja: 1 súper ataque de {n} de daño por batalla",
+      perkUsed: "(gastado)", perkCfgTitle: "🎁 Ventajas de los corazones conseguidos", perkBonusLbl: "🔴 Corazón Rojo: daño extra al acertar (HP):",
+      perkShieldLbl: "🔵 Corazón Azul: daño que se resta al fallar (HP):", perkSuperLbl: "🟡 Corazón Amarillo: daño del súper ataque (1 por batalla, HP):",
+      gotGem: "¡{p} ha conseguido: {g}! ({n}/4)" });
+    Object.assign(I18N_X.en, { hitShort: "HIT!", dodged: "💨 DODGED!", superHit: "⚡ SUPER ATTACK!",
+      perk_guitarra: "Perk: +{n} damage on your attacks", perk_saxo: "Perk: -{n} damage taken when you miss",
+      perk_violí: "Perk: dodge 1 enemy attack per battle", perk_piano: "Perk: 1 super attack of {n} damage per battle",
+      perkUsed: "(used)", perkCfgTitle: "🎁 Perks from unlocked hearts", perkBonusLbl: "🔴 Red Heart: extra damage on a hit (HP):",
+      perkShieldLbl: "🔵 Blue Heart: damage reduced when you miss (HP):", perkSuperLbl: "🟡 Yellow Heart: super attack damage (1 per battle, HP):",
+      gotGem: "{p} unlocked: {g}! ({n}/4)" });
+
+    Object.assign(I18N_X.va, { ps_guitarra: "+{n} dany", ps_saxo: "-{n} rebut", ps_violí: "Esquiva ×1", ps_piano: "Súper {n}" });
+    Object.assign(I18N_X.es, { ps_guitarra: "+{n} daño", ps_saxo: "-{n} recibido", ps_violí: "Esquiva ×1", ps_piano: "Súper {n}" });
+    Object.assign(I18N_X.en, { ps_guitarra: "+{n} damage", ps_saxo: "-{n} taken", ps_violí: "Dodge ×1", ps_piano: "Super {n}" });
+    const PERK_DEFAULTS = { perkBonus: 5, perkShield: 5, perkSuper: 25 };
+    const PERK_ICON = { guitarra: '🔴', aigua: '🔵', terra: '🟢', aire: '🟡' };
+    let dodgeLeft = 0, superLeft = 0;
+    function pv(k) { const v = parseInt(state[k], 10); return isNaN(v) ? PERK_DEFAULTS[k] : Math.max(0, v); }
+    function hasGem(id) { return unlockedGems.includes(id); }
+    function perkText(id) {
+      const n = id === 'guitarra' ? pv('perkBonus') : (id === 'saxo' ? pv('perkShield') : (id === 'piano' ? pv('perkSuper') : 1));
+      return tx('perk_' + id).replace('{n}', n);
+    }
+    function updatePerkBar() {
+      const bar = document.getElementById('perk-bar');
+      if (!bar) return;
+      bar.innerHTML = '';
+      ['guitarra', 'saxo', 'violí', 'piano'].filter(hasGem).forEach(id => {
+        const used = (id === 'violí' && dodgeLeft <= 0) || (id === 'piano' && superLeft <= 0);
+        const d = document.createElement('div');
+        d.textContent = `${PERK_ICON[id]} ${perkText(id).replace(/^[^:]+:\s*/, '')}${used ? ' ' + tx('perkUsed') : ''}`;
+        d.style.cssText = `background:rgba(15,23,42,0.85);color:${used ? '#64748b' : '#fff'};border:1px solid #334155;border-radius:6px;padding:3px 8px;font-size:0.8rem;font-weight:700;${used ? 'text-decoration:line-through;' : ''}`;
+        bar.appendChild(d);
+      });
+      bar.style.display = bar.children.length ? 'flex' : 'none';
+    }
+
+    // Traduccions de les preguntes: q.tr = { va|es|en: { q, options: [text...] } } (opcional per pregunta)
+    const BUILTIN_TR = {"Nom de la veu femenina més aguda:|Soprano|Mezzosoprano|Contralt|Contratenor": {"es": {"q": "Nombre de la voz femenina más aguda:", "options": ["Soprano", "Mezzosoprano", "Contralto", "Contratenor"]}, "en": {"q": "Name of the highest female voice:", "options": ["Soprano", "Mezzo-soprano", "Contralto", "Countertenor"]}}, "Nom de la veu femenina mitja:|Mezzosoprano|Soprano|Contralt|Contratenor": {"es": {"q": "Nombre de la voz femenina media:", "options": ["Mezzosoprano", "Soprano", "Contralto", "Contratenor"]}, "en": {"q": "Name of the middle female voice:", "options": ["Mezzo-soprano", "Soprano", "Contralto", "Countertenor"]}}, "Nom de la veu femenina greu:|Contralt|Soprano|Mezzosoprano|Contratenor": {"es": {"q": "Nombre de la voz femenina grave:", "options": ["Contralto", "Soprano", "Mezzosoprano", "Contratenor"]}, "en": {"q": "Name of the lowest female voice:", "options": ["Contralto", "Soprano", "Mezzo-soprano", "Countertenor"]}}, "Nom de la veu masculina més aguda:|Contratenor|Tenor|Baríton|Baix": {"es": {"q": "Nombre de la voz masculina más aguda:", "options": ["Contratenor", "Tenor", "Barítono", "Bajo"]}, "en": {"q": "Name of the highest male voice:", "options": ["Countertenor", "Tenor", "Baritone", "Bass"]}}, "Nom de la veu masculina aguda:|Tenor|Baríton|Baix|Contratenor": {"es": {"q": "Nombre de la voz masculina aguda:", "options": ["Tenor", "Barítono", "Bajo", "Contratenor"]}, "en": {"q": "Name of the high male voice:", "options": ["Tenor", "Baritone", "Bass", "Countertenor"]}}, "Nom de la veu masculina mitja:|Baríton|Contratenor|Tenor|Baix": {"es": {"q": "Nombre de la voz masculina media:", "options": ["Barítono", "Contratenor", "Tenor", "Bajo"]}, "en": {"q": "Name of the middle male voice:", "options": ["Baritone", "Countertenor", "Tenor", "Bass"]}}, "Nom de la veu masculina greu:|Baix|Contratenor|Tenor|Baríton": {"es": {"q": "Nombre de la voz masculina grave:", "options": ["Bajo", "Contratenor", "Tenor", "Barítono"]}, "en": {"q": "Name of the lowest male voice:", "options": ["Bass", "Countertenor", "Tenor", "Baritone"]}}, "Noms de les tres veus femenines:|Soprano, mezzosoprano i contralt.|Soprano, baríton i contralt.|Soprano, mezzosoprano i contratenor.|Soprano, mezzosoprano i baix.": {"es": {"q": "Nombres de las tres voces femeninas:", "options": ["Soprano, mezzosoprano y contralto.", "Soprano, barítono y contralto.", "Soprano, mezzosoprano y contratenor.", "Soprano, mezzosoprano y bajo."]}, "en": {"q": "Names of the three female voices:", "options": ["Soprano, mezzo-soprano and contralto.", "Soprano, baritone and contralto.", "Soprano, mezzo-soprano and countertenor.", "Soprano, mezzo-soprano and bass."]}}, "Noms de les veus masculines:|Tenor, baríton i baix.|Tenor, mezzosoprano i baix.|Contralt, baríton i baix.|Tenor, contralt i baix.": {"es": {"q": "Nombres de las voces masculinas:", "options": ["Tenor, barítono y bajo.", "Tenor, mezzosoprano y bajo.", "Contralto, barítono y bajo.", "Tenor, contralto y bajo."]}, "en": {"q": "Names of the male voices:", "options": ["Tenor, baritone and bass.", "Tenor, mezzo-soprano and bass.", "Contralto, baritone and bass.", "Tenor, contralto and bass."]}}, "Nom d’un cor de veus de dona:|Cor de veus femenines.|Cor de veus altes.|Cor de veus agudes.|Cor de veus blanques.": {"es": {"q": "Nombre de un coro de voces de mujer:", "options": ["Coro de voces femeninas.", "Coro de voces altas.", "Coro de voces agudas.", "Coro de voces blancas."]}, "en": {"q": "Name of a choir of women's voices:", "options": ["Female voices choir.", "High voices choir.", "High-pitched voices choir.", "Treble choir."]}}, "Nom d’un cor de veus d’home:|Cor de veus greus.|Cor de veus fosques.|Cor de veus grosses.|Cor de veus profundes.": {"es": {"q": "Nombre de un coro de voces de hombre:", "options": ["Coro de voces graves.", "Coro de voces oscuras.", "Coro de voces gruesas.", "Coro de voces profundas."]}, "en": {"q": "Name of a choir of men's voices:", "options": ["Low voices choir.", "Dark voices choir.", "Thick voices choir.", "Deep voices choir."]}}, "Nom d’un cor de veus de xiquets/es:|Cor de veus blanques.|Cor de veus joves.|Cor de veus agudes.|Cor de veus altes.": {"es": {"q": "Nombre de un coro de voces de niños y niñas:", "options": ["Coro de voces blancas.", "Coro de voces jóvenes.", "Coro de voces agudas.", "Coro de voces altas."]}, "en": {"q": "Name of a choir of children's voices:", "options": ["Treble choir.", "Young voices choir.", "High-pitched voices choir.", "High voices choir."]}}, "Nom d’un cor de veus d’home i de dona:|Cor mixt.|Cor complet.|Cor de veus plenes.|Cor de veus completes.": {"es": {"q": "Nombre de un coro de voces de hombre y de mujer:", "options": ["Coro mixto.", "Coro completo.", "Coro de voces plenas.", "Coro de voces completas."]}, "en": {"q": "Name of a choir of men's and women's voices:", "options": ["Mixed choir.", "Complete choir.", "Full voices choir.", "Complete voices choir."]}}, "Veus d’un cor tradicional:|Soprano, contralt, tenor i baix.|Soprano, mezzosoprano, tenor i baix.|Soprano, tenor, baríton i baix.|Soprano, contralt, contratenor i baix.": {"es": {"q": "Voces de un coro tradicional:", "options": ["Soprano, contralto, tenor y bajo.", "Soprano, mezzosoprano, tenor y bajo.", "Soprano, tenor, barítono y bajo.", "Soprano, contralto, contratenor y bajo."]}, "en": {"q": "Voices of a traditional choir:", "options": ["Soprano, contralto, tenor and bass.", "Soprano, mezzo-soprano, tenor and bass.", "Soprano, tenor, baritone and bass.", "Soprano, contralto, countertenor and bass."]}}, "Quina veu no és femenina:|Tenor|Soprano|Mezzosoprano|Contralt": {"es": {"q": "Qué voz no es femenina:", "options": ["Tenor", "Soprano", "Mezzosoprano", "Contralto"]}, "en": {"q": "Which voice is not female:", "options": ["Tenor", "Soprano", "Mezzo-soprano", "Contralto"]}}, "Quina veu no és femenina:|Baríton|Soprano|Mezzosoprano|Contralt": {"es": {"q": "Qué voz no es femenina:", "options": ["Barítono", "Soprano", "Mezzosoprano", "Contralto"]}, "en": {"q": "Which voice is not female:", "options": ["Baritone", "Soprano", "Mezzo-soprano", "Contralto"]}}, "Quina veu no és femenina:|Baix|Soprano|Mezzosoprano|Contralt": {"es": {"q": "Qué voz no es femenina:", "options": ["Bajo", "Soprano", "Mezzosoprano", "Contralto"]}, "en": {"q": "Which voice is not female:", "options": ["Bass", "Soprano", "Mezzo-soprano", "Contralto"]}}, "Quina veu no és masculina:|Soprano|Tenor|Baríton|Baix": {"es": {"q": "Qué voz no es masculina:", "options": ["Soprano", "Tenor", "Barítono", "Bajo"]}, "en": {"q": "Which voice is not male:", "options": ["Soprano", "Tenor", "Baritone", "Bass"]}}, "Quina veu no és masculina:|Mezzosoprano|Tenor|Baríton|Baix": {"es": {"q": "Qué voz no es masculina:", "options": ["Mezzosoprano", "Tenor", "Barítono", "Bajo"]}, "en": {"q": "Which voice is not male:", "options": ["Mezzo-soprano", "Tenor", "Baritone", "Bass"]}}, "Quina veu no és masculina:|Contralt|Tenor|Baríton|Baix": {"es": {"q": "Qué voz no es masculina:", "options": ["Contralto", "Tenor", "Barítono", "Bajo"]}, "en": {"q": "Which voice is not male:", "options": ["Contralto", "Tenor", "Baritone", "Bass"]}}};
+    function qKey(q) { return q.q + '|' + (q.options || []).map(o => (typeof o === 'object' && o) ? o.text : o).join('|'); }
+    function getTr(q) {
+      const tr = q.tr || BUILTIN_TR[qKey(q)];
+      const t = tr && tr[currentLang];
+      return t && (t.q || (t.options && t.options.some(Boolean))) ? t : null;
+    }
+    function qText(q) { const t = getTr(q); return (t && t.q) || q.q; }
+    function baseOptText(q, i) { const o = (q.options || [])[i]; return (typeof o === 'object' && o) ? (o.text || '') : (o || ''); }
+    function optText(q, i) {
+      const base = baseOptText(q, i);
+      if (!base.trim()) return base;
+      const t = getTr(q);
+      return (t && t.options && t.options[i]) || base;
+    }
+    const TR_LANGS = [['va', 'Valencià'], ['es', 'Castellano'], ['en', 'English']];
+    function buildTrForm() {
+      const c = document.getElementById('new-q-tr-container');
+      if (!c || c.children.length) return;
+      TR_LANGS.forEach(([l, name]) => {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'margin: 8px 0; padding: 8px; border: 1px solid #334155; border-radius: 6px;';
+        const h = document.createElement('div');
+        h.textContent = name; h.style.cssText = 'color:#ffcc00;font-weight:700;font-size:0.85rem;margin-bottom:4px;';
+        wrap.appendChild(h);
+        for (let i = -1; i < 4; i++) {
+          const inp = document.createElement('input');
+          inp.type = 'text'; inp.className = 'form-control'; inp.style.marginBottom = '4px';
+          inp.id = i < 0 ? `tr-${l}-q` : `tr-${l}-o${i}`;
+          inp.placeholder = i < 0 ? '?' : 'ABCD'[i];
+          wrap.appendChild(inp);
+        }
+        c.appendChild(wrap);
+      });
+    }
+    function clearTrForm() {
+      TR_LANGS.forEach(([l]) => ['q', 'o0', 'o1', 'o2', 'o3'].forEach(k => { const e = document.getElementById(`tr-${l}-${k}`); if (e) e.value = ''; }));
+    }
+
+    // Repàs d'errades
+    function openReview() {
+      const list = document.getElementById('review-list');
+      list.innerHTML = '';
+      mistakes.forEach((m, n) => {
+        const box = document.createElement('div');
+        box.style.cssText = 'background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;margin-bottom:8px;text-align:left;';
+        const optLabel = i => { const b = optText(m.q, i); return b || ((m.q.options[i] && m.q.options[i].img) ? '🖼️' : ''); };
+        const lines = [
+          [`${n + 1}. ${qText(m.q)}`, '#fff', true],
+          [`❌ ${tx('yourAnswer')}: ${m.chosen >= 0 ? optLabel(m.chosen) : tx('noAnswer')}`, '#ef4444', false],
+          [`✅ ${tx('correctAns')}: ${optLabel(m.q.correct)}`, '#22c55e', false]
+        ];
+        lines.forEach(([txt, col, bold]) => {
+          const d = document.createElement('div');
+          d.textContent = txt; d.style.cssText = `color:${col};font-size:0.9rem;margin:2px 0;${bold ? 'font-weight:700;' : ''}`;
+          box.appendChild(d);
+        });
+        list.appendChild(box);
+      });
+      document.getElementById('review-title').textContent = tx('reviewTitle');
+      document.getElementById('review-close').textContent = tx('close');
+      document.getElementById('review-modal').style.display = 'flex';
+    }
+    function closeReview() { document.getElementById('review-modal').style.display = 'none'; }
+
+    // Veu
+    let currentSpeech = '';
+    function speakText(txt) {
+      if (!('speechSynthesis' in window) || !txt) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = { va: 'ca-ES', es: 'es-ES', en: 'en-GB' }[currentLang] || 'ca-ES';
+      const v = speechSynthesis.getVoices().find(x => x.lang.toLowerCase().startsWith(u.lang.slice(0, 2)));
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    }
+    function speakCurrent() { speakText(currentSpeech); }
+
+    function tx(k) { return (I18N_X[currentLang] || I18N_X.va)[k]; }
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function refreshTexts() {
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.innerText = v; };
+      set('pin-error', I18N[currentLang].pinError);
+      set('ui-cfg-general', tx('generalLbl'));
+      set('ui-cfg-title-lbl', tx('titleLbl'));
+      set('ui-cfg-pin-lbl', tx('newPinLbl'));
+      set('ui-cfg-pin-btn', tx('changePinBtn'));
+      set('ui-cfg-autoread-lbl', tx('autoRead'));
+      set('ui-perk-title', tx('perkCfgTitle'));
+      set('ui-perk-bonus-lbl', tx('perkBonusLbl'));
+      set('ui-perk-shield-lbl', tx('perkShieldLbl'));
+      set('ui-perk-super-lbl', tx('perkSuperLbl'));
+      set('ui-cfg-extra-lbl', tx('extraTime'));
+      set('ui-tr-summary', tx('trSummary'));
+      document.querySelectorAll('.btn-review').forEach(b => { b.innerText = tx('review'); });
+      const sp = document.getElementById('btn-speak');
+      if (sp) { sp.title = tx('speak'); if (!('speechSynthesis' in window)) sp.style.display = 'none'; }
+      buildTrForm();
+      const idx = document.getElementById('edit-q-index');
+      if (idx && idx.value === '-1') {
+        set('form-q-title', tx('addQLbl'));
+        set('btn-save-q', tx('addQBtn'));
+      }
+    }
+
+    function getGemName(id) {
+      return I18N[currentLang].gems[id] || id;
+    }
+
+    /*STATE_START*/
+    const CONFIG_ID = "exp-mx585l1eq0c9";
+    const defaultState = {
+  "p1aName": "Mike",
+  "p1aImg": "https://static.wixstatic.com/media/a6e1f9_59b6d7ec12b84d64ac460d7712ba0fdf~mv2.png/v1/fill/w_268,h_292,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_59b6d7ec12b84d64ac460d7712ba0fdf~mv2.png",
+  "p1bName": "Sulley",
+  "p1bImg": "https://static.wixstatic.com/media/a6e1f9_e109d776ee194727a6bd9c60d32e6e3c~mv2.png/v1/fill/w_230,h_294,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_e109d776ee194727a6bd9c60d32e6e3c~mv2.png",
+  "p2Name": "Randall Boggs",
+  "p2Img": "https://static.wixstatic.com/media/a6e1f9_b46eb2ae02ba4ebd8c3e8e0fa514d908~mv2.png/v1/fill/w_222,h_290,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_b46eb2ae02ba4ebd8c3e8e0fa514d908~mv2.png",
+  "bgImg": "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=1200&q=80",
+  "damageDeal": 10,
+  "damageSuper": 15,
+  "damageReceive": 15,
+  "timerEnabled": true,
+  "timerSeconds": 10,
+  "questions": [
+    {
+      "q": "Significat de la dinàmica de la imatge.",
+      "options": [
+        {
+          "text": "Molt suau",
+          "img": ""
+        },
+        {
+          "text": "Suau",
+          "img": ""
+        },
+        {
+          "text": "Piano piano",
+          "img": ""
+        },
+        {
+          "text": "Súper suau",
+          "img": ""
+        }
+      ],
+      "correct": 0,
+      "shuffle": true,
+      "img": "https://static.wixstatic.com/media/a6e1f9_66bfe4d7e9b344878fe3bbedc7a6590d~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_66bfe4d7e9b344878fe3bbedc7a6590d~mv2.png",
+      "tr": {
+        "es": {
+          "q": "Significado de la dinámica de la imagen.",
+          "options": [
+            "Muy suave",
+            "Suau",
+            "Piano piano",
+            "Súper suave"
+          ]
+        },
+        "en": {
+          "q": "Meaning of the musical dynamics in the image.",
+          "options": [
+            "Very soft",
+            "Soft",
+            "Piano piano",
+            "Super soft"
+          ]
+        }
+      }
+    },
+    {
+      "q": "Significat de la dinàmica de la imatge.",
+      "options": [
+        {
+          "text": "Suau",
+          "img": ""
+        },
+        {
+          "text": "Molt suau",
+          "img": ""
+        },
+        {
+          "text": "Pausa",
+          "img": ""
+        },
+        {
+          "text": "Pesat",
+          "img": ""
+        }
+      ],
+      "correct": 0,
+      "shuffle": true,
+      "img": "https://static.wixstatic.com/media/a6e1f9_0b96197fa06445baaa9bfcf8c95cf6ec~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_0b96197fa06445baaa9bfcf8c95cf6ec~mv2.png",
+      "tr": {
+        "es": {
+          "q": "Significado de la dinámica de la imagen.",
+          "options": [
+            "Suave",
+            "Muy suave",
+            "Pausa",
+            "Pesado"
+          ]
+        },
+        "en": {
+          "q": "Meaning of the musical dynamics in the image.",
+          "options": [
+            "Soft",
+            "Very soft",
+            "Pause",
+            "Heavy"
+          ]
+        }
+      }
+    },
+    {
+      "q": "Significat de la dinàmica de la imatge.",
+      "options": [
+        {
+          "text": "Mig suau",
+          "img": ""
+        },
+        {
+          "text": "Molt suau",
+          "img": ""
+        },
+        {
+          "text": "Més suau",
+          "img": ""
+        },
+        {
+          "text": "Pianíssimo",
+          "img": ""
+        }
+      ],
+      "correct": 0,
+      "shuffle": true,
+      "img": "https://static.wixstatic.com/media/a6e1f9_8ff606340d5f40d78bb02168a52cae0e~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_8ff606340d5f40d78bb02168a52cae0e~mv2.png",
+      "tr": {
+        "es": {
+          "q": "Significado de la dinámica de la imagen.",
+          "options": [
+            "Medio suave",
+            "Muy suave",
+            "Más suave",
+            "Pianísimo"
+          ]
+        },
+        "en": {
+          "q": "Meaning of the musical dynamics in the image.",
+          "options": [
+            "Moderately soft",
+            "Very soft",
+            "Softer",
+            "Pianíssimo"
+          ]
+        }
+      }
+    },
+    {
+      "q": "Significat de la dinàmica de la imatge.",
+      "options": [
+        {
+          "text": "Mig fort",
+          "img": ""
+        },
+        {
+          "text": "Molt fort",
+          "img": ""
+        },
+        {
+          "text": "Més fort",
+          "img": ""
+        },
+        {
+          "text": "Menys fort",
+          "img": ""
+        }
+      ],
+      "correct": 0,
+      "shuffle": true,
+      "img": "https://static.wixstatic.com/media/a6e1f9_f10cb43dbaf347f4b155237a4793d579~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_f10cb43dbaf347f4b155237a4793d579~mv2.png",
+      "tr": {
+        "es": {
+          "q": "Significado de la dinámica de la imagen.",
+          "options": [
+            "Medio fuerte",
+            "Muy fuerte",
+            "Más fuerte",
+            "Menos fuerte"
+          ]
+        },
+        "en": {
+          "q": "Meaning of the musical dynamics in the image.",
+          "options": [
+            "Medium loud",
+            "Very loud",
+            "Louder",
+            "Less loud"
+          ]
+        }
+      }
+    },
+    {
+      "q": "Significat de la dinàmica de la imatge.",
+      "options": [
+        {
+          "text": "Fort",
+          "img": ""
+        },
+        {
+          "text": "Fluix",
+          "img": ""
+        },
+        {
+          "text": "Més fort",
+          "img": ""
+        },
+        {
+          "text": "Fortíssim",
+          "img": ""
+        }
+      ],
+      "correct": 0,
+      "shuffle": true,
+      "img": "https://static.wixstatic.com/media/a6e1f9_fae9be678dc145c9b7a1d7a5ece551b2~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_fae9be678dc145c9b7a1d7a5ece551b2~mv2.png",
+      "tr": {
+        "es": {
+          "q": "Significado de la dinámica de la imagen.",
+          "options": [
+            "Fuerte",
+            "Suave",
+            "Más fuerte",
+            "Fortíssimo"
+          ]
+        },
+        "en": {
+          "q": "Meaning of the musical dynamics in the image.",
+          "options": [
+            "Loud",
+            "Soft",
+            "Louder",
+            "Very loud"
+          ]
+        }
+      }
+    },
+    {
+      "q": "Significat de la dinàmica de la imatge.",
+      "options": [
+        {
+          "text": "Fortíssim",
+          "img": ""
+        },
+        {
+          "text": "Més fort",
+          "img": ""
+        },
+        {
+          "text": "Fort fort",
+          "img": ""
+        },
+        {
+          "text": "Fluixet fluixet",
+          "img": ""
+        }
+      ],
+      "correct": 0,
+      "shuffle": true,
+      "img": "https://static.wixstatic.com/media/a6e1f9_2d41942ca9864a019a68881524e669c9~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_2d41942ca9864a019a68881524e669c9~mv2.png",
+      "tr": {
+        "en": {
+          "q": "Meaning of the musical dynamics in the image.",
+          "options": [
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "q": "Significat del signe dinàmic de la imatge.",
+      "options": [
+        {
+          "text": "Augmentar la intensitat",
+          "img": ""
+        },
+        {
+          "text": "Disminuir la intensitat",
+          "img": ""
+        }
+      ],
+      "correct": 0,
+      "shuffle": true,
+      "img": "https://static.wixstatic.com/media/a6e1f9_a3d5138d67ae4141a2bd9715ed9e5c55~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_a3d5138d67ae4141a2bd9715ed9e5c55~mv2.png",
+      "tr": {
+        "es": {
+          "q": "Significado del signo dinámic de la imagen.",
+          "options": [
+            "Aumentar intensidad",
+            "Disminuir intensidad"
+          ]
+        },
+        "en": {
+          "q": "Meaning of the musical dynamics in the image.",
+          "options": [
+            "Increase sound intensity",
+            "Decrease sound intensity"
+          ]
+        }
+      }
+    },
+    {
+      "q": "Significat del signe dinàmic de la imatge.",
+      "options": [
+        {
+          "text": "Disminuir la intensitat",
+          "img": ""
+        },
+        {
+          "text": "Augmentar la intensitat",
+          "img": ""
+        }
+      ],
+      "correct": 0,
+      "shuffle": true,
+      "img": "https://static.wixstatic.com/media/a6e1f9_abfa953e1ee64419b72b50e68919884a~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_abfa953e1ee64419b72b50e68919884a~mv2.png",
+      "tr": {
+        "es": {
+          "q": "Significado del signo dinámico de la imagen.",
+          "options": [
+            "Disminuir intensidad",
+            "Aumentar intensidad"
+          ]
+        },
+        "en": {
+          "q": "Meaning of the musical dynamics in the image.",
+          "options": [
+            "Decrease sound intensity",
+            "Increase sound intensity"
+          ]
+        }
+      }
+    }
+  ],
+  "perkBonus": 5,
+  "perkShield": 5,
+  "perkSuper": 25,
+  "appTitle": "",
+  "autoRead": false,
+  "extraMediaSeconds": 5
+};
+    /*STATE_END*/
+
+    // La clau depèn de CONFIG_ID: cada còpia exportada té la seua i no la trepitja la configuració d'una altra.
+    const CFG_KEY = 'quiz_fighter_cfg_' + CONFIG_ID;
+    function loadSavedState() {
+      const base = JSON.parse(JSON.stringify(defaultState));
+      try {
+        const raw = localStorage.getItem(CFG_KEY);
+        const saved = raw ? JSON.parse(raw) : null;
+        if (saved && typeof saved === 'object') return Object.assign(base, saved);
+      } catch (err) {}
+      return base;
+    }
+    let state = loadSavedState();
+    if (!state.questions || state.questions.length === 0) {
+      state.questions = I18N[currentLang].defaultQuestions;
+    }
+    if (state.timerEnabled === undefined) state.timerEnabled = true;
+    if (!state.timerSeconds) state.timerSeconds = 10;
+    if (state.p1aName === 'Hemione') state.p1aName = 'Hermione';
+
+    let unlockedGems = JSON.parse(localStorage.getItem('quiz_fighter_gems')) || [];
+
+    let selectedGemId = null;
+    let selectedPlayerOption = 1;
+    let selectedPlayerName = state.p1aName;
+    let selectedPlayerImg = state.p1aImg;
+
+    let hpP1 = 100;
+    let hpP2 = 100;
+    let currentQIndex = 0;
+    let openedFromStartScreen = false;
+    let isProcessingAnswer = false;
+
+    let countCorrect = 0;
+    let countWrong = 0;
+    let matchStartTime = 0;
+
+    let isTimerActiveForSession = false;
+    let questionTimerInterval = null;
+
+    const letters = ["A", "B", "C", "D"];
+    const letterClasses = ["letra-A", "letra-B", "letra-C", "letra-D"];
+
+    let gameQuestions = [];
+    let mistakes = [];
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function persistState(silent = false) {
+      try {
+        localStorage.setItem(CFG_KEY, JSON.stringify(state));
+        return true;
+      } catch (err) {
+        if (!silent) {
+          alert(tx('memFull'));
+        }
+        return false;
+      }
+    }
+
+    function readConfigForm() {
+      const val = id => document.getElementById(id).value.trim();
+      const num = (id, fallback) => parseInt(document.getElementById(id).value) || fallback;
+      state.p1aName = val('cfg-name-p1a') || state.p1aName || defaultState.p1aName;
+      state.p1aImg = val('cfg-img-p1a') || state.p1aImg || defaultState.p1aImg;
+      state.p1bName = val('cfg-name-p1b') || state.p1bName || defaultState.p1bName;
+      state.p1bImg = val('cfg-img-p1b') || state.p1bImg || defaultState.p1bImg;
+      state.p2Name = val('cfg-name-p2') || state.p2Name || defaultState.p2Name;
+      state.p2Img = val('cfg-img-p2') || state.p2Img || defaultState.p2Img;
+      state.bgImg = val('cfg-bg-img') || state.bgImg || defaultState.bgImg;
+      state.damageDeal = num('cfg-damage-deal', state.damageDeal || defaultState.damageDeal);
+      state.damageSuper = num('cfg-damage-super', state.damageSuper || defaultState.damageSuper);
+      state.damageReceive = num('cfg-damage-receive', state.damageReceive || defaultState.damageReceive);
+      ['perkBonus:cfg-perk-bonus', 'perkShield:cfg-perk-shield', 'perkSuper:cfg-perk-super'].forEach(pair => {
+        const [k, id] = pair.split(':');
+        const n = parseInt(document.getElementById(id).value, 10);
+        state[k] = isNaN(n) ? PERK_DEFAULTS[k] : Math.max(0, Math.min(100, n));
+      });
+      state.timerEnabled = document.getElementById('cfg-timer-enabled').checked;
+      state.timerSeconds = num('cfg-timer-seconds', state.timerSeconds || 10);
+      state.appTitle = val('cfg-app-title');
+      state.autoRead = document.getElementById('cfg-auto-read').checked;
+      const ex = parseInt(document.getElementById('cfg-extra-time').value, 10);
+      state.extraMediaSeconds = isNaN(ex) ? 5 : Math.max(0, Math.min(60, ex));
+    }
+
+    // --- Formulari de preguntes: barreja i resposta correcta ---------------
+    const OPT_LETTERS = ['A', 'B', 'C', 'D'];
+
+    function getCorrectSlot() {
+      for (let i = 0; i < 4; i++) {
+        if (document.getElementById(`new-q-correct${i}`).checked) return i;
+      }
+      return 0;
+    }
+
+    function swapOptionSlots(a, b) {
+      ['', '-img'].forEach(suffix => {
+        const ea = document.getElementById(`new-q-opt${a}${suffix}`);
+        const eb = document.getElementById(`new-q-opt${b}${suffix}`);
+        const tmp = ea.value; ea.value = eb.value; eb.value = tmp;
+      });
+    }
+
+    function onShuffleToggle() {
+      // En tornar a barrejar, la correcta ha de ser l'opció A: l'intercanviem de lloc.
+      if (document.getElementById('new-q-shuffle').checked) {
+        const c = getCorrectSlot();
+        if (c > 0) swapOptionSlots(0, c);
+      }
+      updateOptionLabels();
+    }
+
+    function onCorrectChange(i) {
+      for (let k = 0; k < 4; k++) {
+        document.getElementById(`new-q-correct${k}`).checked = (k === i);
+      }
+      updateOptionLabels();
+    }
+
+    function updateOptionLabels() {
+      const shuffle = document.getElementById('new-q-shuffle').checked;
+      const correct = shuffle ? 0 : getCorrectSlot();
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`new-q-correct${i}`).checked = (i === correct);
+        document.getElementById(`opt-correct-row-${i}`).classList.toggle('visible', !shuffle);
+        document.getElementById(`opt-block-${i}`).classList.toggle('is-correct', i === correct);
+        let label = `Opció ${OPT_LETTERS[i]}`;
+        if (shuffle) {
+          label += i === 0 ? ' (Correcta)' : (i === 1 ? ' (Incorrecta)' : ' (Incorrecta - opcional)');
+        } else if (i === correct) {
+          label += ' — ✅ CORRECTA';
+        } else if (i >= 2) {
+          label += ' (opcional)';
+        }
+        document.getElementById(`ui-lbl-opt${OPT_LETTERS[i]}`).innerText = label + ':';
+      }
+      document.getElementById('shuffle-hint').innerText = shuffle
+        ? "Les respostes es barregen cada vegada que es mostra la pregunta. La resposta correcta és sempre l'opció A."
+        : "Les respostes es mostren sempre en aquest ordre (A, B, C, D). Marca la casella «Aquesta és la resposta correcta» de l'opció que ho siga.";
+    }
+
+    function setAppLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('quiz_fighter_lang', lang);
+      document.getElementById('lang-screen').style.display = 'none';
+      document.getElementById('start-screen').style.display = 'flex';
+      document.getElementById('btn-main-config').style.display = 'block';
+      document.getElementById('btn-main-lang').style.display = 'block';
+      document.getElementById('btn-exit-game').style.display = 'none';
+      updateUILanguage();
+      renderGemsTracker();
+    }
+
+    function openLanguageScreen() {
+      stopAudio();
+      stopQuestionTimer();
+      document.getElementById('quiz-modal').style.display = 'none';
+      document.getElementById('config-modal').style.display = 'none';
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('char-select-screen').style.display = 'none';
+      document.getElementById('results-screen').style.display = 'none';
+      document.getElementById('all-gems-screen').style.display = 'none';
+      document.getElementById('single-gem-screen').style.display = 'none';
+      document.getElementById('lang-screen').style.display = 'flex';
+    }
+
+    function updateUILanguage() {
+      const t = I18N[currentLang];
+      const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = value;
+      };
+
+      setText('txt-lang-title', t.langTitle);
+      setText('txt-lang-subtitle', t.subTitle);
+      setText('ui-title', (state.appTitle && state.appTitle.trim()) || t.title);
+      document.title = ((state.appTitle && state.appTitle.trim()) || t.title) + ' - Miguel Castellá';
+      refreshTexts();
+      setText('ui-gems-tracker-title', t.gemsTitle);
+      setText('ui-reset-gems', t.btnResetGems);
+      setText('ui-level1', t.btnLevel1);
+      setText('ui-level2', t.btnLevel2);
+      setText('ui-config-main', t.btnConfig);
+      setText('ui-change-lang-main', t.btnChangeLangMain);
+      setText('ui-select-gem-title', t.selectGemTitle);
+      setText('ui-select-char-title', t.selectCharTitle);
+      setText('ui-enter-combat', t.enterCombat);
+      setText('ui-exit', t.exit);
+      setText('ui-config-btn', t.configBtn);
+      setText('ui-lang-btn', t.langBtn);
+      setText('ui-stat-correct', currentLang === 'es' ? 'Aciertos' : (currentLang === 'en' ? 'Correct' : 'Encerts'));
+      setText('ui-stat-wrong', currentLang === 'es' ? 'Fallos' : (currentLang === 'en' ? 'Wrong' : 'Fallades'));
+      setText('ui-stat-accuracy', currentLang === 'es' ? 'Precisión' : (currentLang === 'en' ? 'Accuracy' : 'Precisió'));
+      setText('ui-stat-time', currentLang === 'es' ? 'Tiempo Total' : (currentLang === 'en' ? 'Total Time' : 'Temps Total'));
+      setText('ui-return-start', t.btnReturnStart);
+      setText('ui-all-gems-title', t.allGemsTitle);
+      setText('ui-all-gems-message', t.allGemsMsg);
+      setText('ui-return-menu', t.btnReturnMenu);
+      setText('ui-pin-title', t.pinTitle);
+      setText('ui-pin-subtitle', t.pinSubtitle);
+      setText('pin-error', t.pinError);
+      setText('ui-pin-cancel', t.cancel);
+      setText('ui-tab1', t.tab1);
+      setText('ui-tab2', t.tab2);
+      setText('ui-tab3', t.tab3);
+      setText('ui-tab4', t.tab4);
+      setText('ui-tab5', t.tab5);
+      setText('ui-save-apply', t.saveApply);
+      setText('ui-config-cancel', t.cancel);
+      setText('single-gem-title-text', t.singleGemTitle);
+      setText('ui-continue-btn', t.continueBtn);
+    }
+
+    function triggerWinConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 110, spread: 80, origin: { y: 0.6 } });
+      }
+    }
+
+    function triggerAllGemsSuperCelebration() {
+      if (typeof confetti === 'function') {
+        const duration = 5 * 1000;
+        const animationEnd = Date.now() + duration;
+        const defaults = { startVelocity: 35, spread: 360, ticks: 80, zIndex: 350 };
+        function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+        const interval = setInterval(function() {
+          const timeLeft = animationEnd - Date.now();
+          if (timeLeft <= 0) return clearInterval(interval);
+          const particleCount = 60 * (timeLeft / duration);
+          confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }, colors: ['#ffcc00', '#22c55e', '#38bdf8', '#ef4444', '#a855f7'] }));
+          confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }, colors: ['#ffcc00', '#22c55e', '#38bdf8', '#ef4444', '#a855f7'] }));
+        }, 200);
+      }
+    }
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playFestiveVictoryMusic() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const notes = [
+        { f: 261.63, d: 0.2 }, { f: 329.63, d: 0.2 }, { f: 392.00, d: 0.2 }, { f: 523.25, d: 0.4 },
+        { f: 392.00, d: 0.2 }, { f: 523.25, d: 0.6 }, { f: 440.00, d: 0.2 }, { f: 493.88, d: 0.2 },
+        { f: 523.25, d: 0.8 }, { f: 659.25, d: 0.4 }, { f: 783.99, d: 0.8 }
+      ];
+      let timeOffset = audioCtx.currentTime;
+      notes.forEach(note => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(note.f, timeOffset);
+        gain.gain.setValueAtTime(0.25, timeOffset);
+        gain.gain.linearRampToValueAtTime(0.01, timeOffset + note.d);
+        osc.start(timeOffset);
+        osc.stop(timeOffset + note.d);
+        timeOffset += note.d + 0.05;
+      });
+    }
+
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'joyful') {
+        const now = audioCtx.currentTime;
+        osc.type = 'triangle';
+        gain.gain.setValueAtTime(0.2, now);
+        osc.frequency.setValueAtTime(261.63, now);
+        osc.frequency.setValueAtTime(329.63, now + 0.1);
+        osc.frequency.setValueAtTime(392.00, now + 0.2);
+        osc.frequency.setValueAtTime(523.25, now + 0.3);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.5);
+        osc.start(now); osc.stop(now + 0.5);
+      } else if (type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+      } else if (type === 'win') {
+        playFestiveVictoryMusic();
+      } else if (type === 'lose') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(100, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+      } else if (type === 'tick') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const rv = document.getElementById('review-modal');
+      if (rv && rv.style.display === 'flex') { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); closeReview(); } return; }
+      if (e.key === 'Escape') {
+        if (document.getElementById('config-modal').style.display === 'flex') { closeConfig(); return; }
+        if (document.getElementById('pin-modal').style.display === 'flex') { closePinModal(); return; }
+        if (document.getElementById('start-screen').style.display === 'flex') { openLanguageScreen(); return; }
+        if (document.getElementById('lang-screen').style.display !== 'flex') { exitToStartScreen(); }
+        return;
+      }
+      const tag = ((e.target && e.target.tagName) || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      const pinM = document.getElementById('pin-modal');
+      if (pinM && pinM.style.display !== 'none') return;
+      const quiz = document.getElementById('quiz-modal');
+      if (quiz && quiz.style.display === 'flex' && !isProcessingAnswer) {
+        const k = e.key.toLowerCase();
+        const idx = '1234'.includes(k) && k.length === 1 ? parseInt(k, 10) - 1 : ('abcd'.includes(k) && k.length === 1 ? 'abcd'.indexOf(k) : -1);
+        const btns = document.querySelectorAll('#quiz-options .option-btn');
+        if (idx >= 0 && btns[idx]) { e.preventDefault(); btns[idx].click(); }
+        return;
+      }
+      if (e.key === 'Enter') {
+        for (const id of ['ui-continue-btn', 'ui-return-menu', 'ui-return-start']) {
+          const el = document.getElementById(id);
+          if (el && el.getClientRects().length > 0) { e.preventDefault(); el.click(); break; }
+        }
+      }
+    });
+
+    function renderGemsTracker() {
+      const container = document.getElementById('gems-tracker-grid');
+      container.innerHTML = '';
+      GEM_TYPES.forEach(gem => {
+        const isUnlocked = unlockedGems.includes(gem.id);
+        const item = document.createElement('div');
+        item.className = `gem-item ${isUnlocked ? 'unlocked' : ''}`;
+        item.innerHTML = `
+          <div class="gem-icon" style="width: 46px; height: 46px;">${gem.svg}</div>
+          <div class="gem-name">${getGemName(gem.id)}</div>
+          <div style="font-size: 0.78rem; font-weight: 700; text-align: center; color: ${isUnlocked ? '#22c55e' : '#94a3b8'};">${PERK_ICON[gem.id] || ''} ${tx('ps_' + gem.id).replace('{n}', gem.id === 'guitarra' ? pv('perkBonus') : (gem.id === 'saxo' ? pv('perkShield') : pv('perkSuper')))}</div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function renderHudGems() {
+      const hudBar = document.getElementById('hud-gems-bar');
+      hudBar.innerHTML = '';
+      GEM_TYPES.forEach(gem => {
+        const slot = document.createElement('div');
+        const isUnlocked = unlockedGems.includes(gem.id);
+        const isCurrentTarget = gem.id === selectedGemId;
+
+        slot.className = 'hud-gem-slot';
+        if (isUnlocked) slot.classList.add('unlocked');
+        else if (isCurrentTarget) slot.classList.add('current-target');
+
+        slot.title = `${getGemName(gem.id)}`;
+        slot.style.width = '32px';
+        slot.style.height = '32px';
+        slot.innerHTML = gem.svg;
+        hudBar.appendChild(slot);
+      });
+    }
+
+    function resetGemsProgress() {
+      if (confirm(currentLang === 'es' ? "¿Quieres reiniciar el progreso de los 4 corazones?" : (currentLang === 'en' ? "Do you want to reset the hearts progress?" : "Vols reiniciar el progrés dels 4 instruments?"))) {
+        unlockedGems = [];
+        localStorage.removeItem('quiz_fighter_gems');
+        renderGemsTracker();
+        renderHudGems();
+      }
+    }
+
+    function applyVisuals() {
+      document.getElementById('name-p1').innerText = selectedPlayerName;
+      document.getElementById('name-p2').innerText = state.p2Name;
+      document.getElementById('char-p1').style.backgroundImage = `url('${selectedPlayerImg}')`;
+      document.getElementById('char-p2').style.backgroundImage = `url('${state.p2Img}')`;
+      document.getElementById('hud-avatar-p1').style.backgroundImage = `url('${selectedPlayerImg}')`;
+      document.getElementById('hud-avatar-p2').style.backgroundImage = `url('${state.p2Img}')`;
+      document.getElementById('game-container').style.backgroundImage = `url('${state.bgImg}')`;
+      renderHudGems();
+    }
+
+    function spawnFloatingText(text, color, isRightSide) {
+      const el = document.createElement('div');
+      el.className = 'floating-text';
+      el.innerText = text;
+      el.style.color = color;
+      el.style.left = isRightSide ? '65%' : '20%';
+      document.getElementById('stage-area').appendChild(el);
+      setTimeout(() => el.remove(), 1400);
+    }
+
+    function openCharSelect(useTimer = true) {
+      isTimerActiveForSession = useTimer;
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('btn-exit-game').style.display = 'block';
+
+      const gemContainer = document.getElementById('gem-select-container');
+      gemContainer.innerHTML = '';
+      let firstAvailableGem = null;
+
+      GEM_TYPES.forEach(gem => {
+        const isUnlocked = unlockedGems.includes(gem.id);
+        const card = document.createElement('div');
+        card.className = `gem-select-card ${isUnlocked ? 'already-unlocked' : ''}`;
+        card.innerHTML = `
+          <div style="width: 58px; height: 58px;">${gem.svg}</div>
+          <div style="font-size: 0.8rem; color: #fff; font-weight: bold; text-align: center;">${getGemName(gem.id)}</div>
+          <div style="font-size: 0.75rem; color: ${isUnlocked ? '#22c55e' : '#ffcc00'};">
+            ${isUnlocked ? tx('done') : tx('pending')}
+          </div>
+        `;
+
+        if (!isUnlocked && !firstAvailableGem) firstAvailableGem = gem.id;
+        if (!isUnlocked) card.onclick = () => selectGem(gem.id);
+        gemContainer.appendChild(card);
+      });
+
+      selectedGemId = firstAvailableGem || GEM_TYPES[0].id;
+      highlightSelectedGem();
+
+      document.getElementById('select-name-p1a').innerText = state.p1aName;
+      document.getElementById('select-avatar-p1a').style.backgroundImage = `url('${state.p1aImg}')`;
+      document.getElementById('select-name-p1b').innerText = state.p1bName;
+      document.getElementById('select-avatar-p1b').style.backgroundImage = `url('${state.p1bImg}')`;
+
+      selectFighter(1);
+      document.getElementById('char-select-screen').style.display = 'flex';
+    }
+
+    function selectGem(gemId) {
+      selectedGemId = gemId;
+      highlightSelectedGem();
+    }
+
+    function highlightSelectedGem() {
+      const cards = document.querySelectorAll('.gem-select-card');
+      GEM_TYPES.forEach((gem, idx) => {
+        if (cards[idx]) {
+          if (gem.id === selectedGemId) cards[idx].classList.add('selected');
+          else cards[idx].classList.remove('selected');
+        }
+      });
+    }
+
+    function selectFighter(option) {
+      selectedPlayerOption = option;
+      if (option === 1) {
+        selectedPlayerName = state.p1aName;
+        selectedPlayerImg = state.p1aImg;
+        document.getElementById('card-p1a').classList.add('selected');
+        document.getElementById('card-p1b').classList.remove('selected');
+      } else {
+        selectedPlayerName = state.p1bName;
+        selectedPlayerImg = state.p1bImg;
+        document.getElementById('card-p1b').classList.add('selected');
+        document.getElementById('card-p1a').classList.remove('selected');
+      }
+    }
+
+    function confirmSelectionAndStart() {
+      document.getElementById('char-select-screen').style.display = 'none';
+      startGame();
+    }
+
+    function startGame() {
+      document.getElementById('btn-main-config').style.display = 'none';
+      document.getElementById('btn-main-lang').style.display = 'none';
+      document.getElementById('btn-exit-game').style.display = 'block';
+      document.getElementById('results-screen').style.display = 'none';
+      
+      applyVisuals();
+
+      hpP1 = 100;
+      hpP2 = 100;
+      countCorrect = 0;
+      countWrong = 0;
+      mistakes = [];
+      dodgeLeft = hasGem('terra') ? 1 : 0;
+      superLeft = hasGem('aire') ? 1 : 0;
+      updatePerkBar();
+      matchStartTime = Date.now();
+      
+      updateHP();
+
+      gameQuestions = shuffleArray(state.questions.slice());
+      currentQIndex = 0;
+
+      showQuestion();
+    }
+
+    function exitToStartScreen() {
+      const pb = document.getElementById('perk-bar'); if (pb) pb.style.display = 'none';
+      stopAudio();
+      stopQuestionTimer();
+      document.getElementById('quiz-modal').style.display = 'none';
+      document.getElementById('pin-modal').style.display = 'none';
+      document.getElementById('config-modal').style.display = 'none';
+      document.getElementById('results-screen').style.display = 'none';
+      document.getElementById('char-select-screen').style.display = 'none';
+      document.getElementById('all-gems-screen').style.display = 'none';
+      document.getElementById('single-gem-screen').style.display = 'none';
+      
+      renderGemsTracker();
+      document.getElementById('start-screen').style.display = 'flex';
+      document.getElementById('btn-main-config').style.display = 'block';
+      document.getElementById('btn-main-lang').style.display = 'block';
+      document.getElementById('btn-exit-game').style.display = 'none';
+    }
+
+    function stopAudio() {
+      const qAudio = document.getElementById('quiz-question-audio');
+      if (qAudio) { qAudio.pause(); qAudio.currentTime = 0; }
+    }
+
+    function stopQuestionTimer() {
+      if (questionTimerInterval) {
+        clearInterval(questionTimerInterval);
+        questionTimerInterval = null;
+      }
+    }
+
+    function startQuestionTimer() {
+      stopQuestionTimer();
+      const timerBarContainer = document.getElementById('question-timer-bar-container');
+      const timerBar = document.getElementById('question-timer-bar');
+      const timerText = document.getElementById('question-timer-text');
+
+      if (!isTimerActiveForSession) {
+        timerBarContainer.style.display = 'none';
+        timerText.style.display = 'none';
+        return;
+      }
+
+      timerBarContainer.style.display = 'block';
+      timerText.style.display = 'block';
+
+      let totalSeconds = parseInt(state.timerSeconds) || 10;
+      const cq = gameQuestions[currentQIndex];
+      if (cq && ((cq.img && cq.img.trim()) || (cq.audio && cq.audio.trim()))) {
+        const ex = parseInt(state.extraMediaSeconds, 10);
+        totalSeconds += isNaN(ex) ? 5 : Math.max(0, ex);
+      }
+      let totalMs = totalSeconds * 1000;
+      let remainingMs = totalMs;
+
+      timerText.innerText = `${I18N[currentLang].timerDefault}${totalSeconds}s`;
+      timerBar.style.width = '100%';
+
+      const intervalStep = 100;
+      let lastSecondLogged = totalSeconds;
+
+      questionTimerInterval = setInterval(() => {
+        remainingMs -= intervalStep;
+        const currentSecond = Math.ceil(remainingMs / 1000);
+
+        if (currentSecond !== lastSecondLogged && currentSecond > 0) {
+          playSound('tick');
+          lastSecondLogged = currentSecond;
+        }
+
+        const percentage = Math.max(0, (remainingMs / totalMs) * 100);
+        timerBar.style.width = percentage + '%';
+        timerText.innerText = `${I18N[currentLang].timerDefault}${Math.max(0, currentSecond)}s`;
+
+        if (remainingMs <= 0) {
+          stopQuestionTimer();
+          if (!isProcessingAnswer) handleAnswer(false, null, true);
+        }
+      }, intervalStep);
+    }
+
+    function showQuestion() {
+      if (hpP1 <= 0 || hpP2 <= 0) return;
+
+      isProcessingAnswer = false;
+      document.getElementById('feedback-msg').style.display = 'none';
+
+      if (!gameQuestions.length) gameQuestions = shuffleArray(state.questions.slice());
+      if (currentQIndex >= gameQuestions.length) {
+        shuffleArray(gameQuestions);
+        currentQIndex = 0;
+      }
+
+      const qData = gameQuestions[currentQIndex];
+      document.getElementById('quiz-question').innerText = qText(qData);
+
+      const imgContainer = document.getElementById('quiz-img-container');
+      const qImg = document.getElementById('quiz-question-img');
+      if (qData.img && qData.img.trim() !== "") {
+        qImg.src = qData.img;
+        imgContainer.style.display = 'flex';
+      } else {
+        imgContainer.style.display = 'none';
+        qImg.src = "";
+      }
+
+      const audioContainer = document.getElementById('quiz-audio-container');
+      const qAudio = document.getElementById('quiz-question-audio');
+      if (qData.audio && qData.audio.trim() !== "") {
+        qAudio.src = qData.audio;
+        audioContainer.style.display = 'flex';
+      } else {
+        audioContainer.style.display = 'none';
+        qAudio.src = "";
+      }
+
+      const optsContainer = document.getElementById('quiz-options');
+      optsContainer.innerHTML = '';
+
+      const optionsWithIndex = qData.options
+        .map((opt, idx) => ({ 
+          text: optText(qData, idx), 
+          img: typeof opt === 'object' ? opt.img : (qData.optionImgs ? qData.optionImgs[idx] : null), 
+          originalIdx: idx 
+        }))
+        .filter(item => (item.text && item.text.trim() !== "") || (item.img && item.img.trim() !== ""));
+
+      // Només es barregen les respostes si la pregunta ho permet (per defecte sí)
+      if (qData.shuffle !== false) shuffleArray(optionsWithIndex);
+
+      optionsWithIndex.forEach((item, displayIdx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.dataset.originalIdx = item.originalIdx;
+        
+        const letterEl = document.createElement('span');
+        letterEl.className = 'option-letter ' + letterClasses[displayIdx];
+        letterEl.textContent = letters[displayIdx];
+        btn.appendChild(letterEl);
+        if (item.img) {
+          const im = document.createElement('img');
+          im.src = item.img; im.className = 'option-img-preview'; im.alt = 'Opció';
+          btn.appendChild(im);
+        }
+        if (item.text) {
+          const sp = document.createElement('span');
+          sp.textContent = item.text;
+          btn.appendChild(sp);
+        }
+
+        btn.onclick = () => {
+          if (!isProcessingAnswer) handleAnswer(item.originalIdx === qData.correct, btn);
+        };
+        optsContainer.appendChild(btn);
+      });
+
+      currentSpeech = qText(qData) + '. ' + optionsWithIndex.map((it, i) => it.text ? `${letters[i]}: ${it.text}.` : '').join(' ');
+      document.getElementById('quiz-modal').style.display = 'flex';
+      startQuestionTimer();
+      if (state.autoRead) speakCurrent();
+    }
+
+    function handleAnswer(isCorrect, clickedBtn, isTimeout = false) {
+      isProcessingAnswer = true;
+      stopQuestionTimer();
+      stopAudio();
+      try { speechSynthesis.cancel(); } catch (err) {}
+
+      const p1El = document.getElementById('char-p1');
+      const p2El = document.getElementById('char-p2');
+      const qData = gameQuestions[currentQIndex];
+      const buttons = document.querySelectorAll('.option-btn');
+
+      buttons.forEach(btn => {
+        if (parseInt(btn.dataset.originalIdx) === qData.correct) {
+          btn.classList.add('correct-feedback');
+        } else if (btn === clickedBtn) {
+          btn.classList.add('wrong-feedback');
+        }
+      });
+
+      if (!isCorrect) {
+        mistakes.push({ q: qData, chosen: (isTimeout || !clickedBtn) ? -1 : parseInt(clickedBtn.dataset.originalIdx, 10) });
+        const feedbackEl = document.getElementById('feedback-msg');
+        feedbackEl.innerText = isTimeout ? tx('timeout') : tx('wrong');
+        feedbackEl.style.display = 'block';
+      }
+
+      setTimeout(() => {
+        document.getElementById('quiz-modal').style.display = 'none';
+
+        if (isCorrect) {
+          countCorrect++;
+          let finalDamage = parseInt(state.damageDeal) + (hasGem('foc') ? pv('perkBonus') : 0);
+          let superUsed = false;
+          if (superLeft > 0) { superLeft--; finalDamage = pv('perkSuper'); superUsed = true; updatePerkBar(); }
+          playSound('joyful');
+          p1El.classList.add('attack-p1');
+          spawnFloatingText(`${superUsed ? tx('superHit') + ' ' : ''}${tx('hitShort')} -${finalDamage} HP`, superUsed ? '#facc15' : '#22c55e', true);
+
+          setTimeout(() => {
+            p2El.classList.add('hit');
+            hpP2 = Math.max(0, hpP2 - finalDamage);
+            updateHP();
+          }, 500);
+
+          setTimeout(() => {
+            p1El.classList.remove('attack-p1');
+            p2El.classList.remove('hit');
+            checkEndOrNext();
+          }, 1500);
+
+        } else {
+          countWrong++;
+          playSound('hit');
+          p2El.classList.add('attack-p2');
+          let dmg = Math.max(0, parseInt(state.damageReceive) - (hasGem('aigua') ? pv('perkShield') : 0));
+          let dodged = false;
+          if (dodgeLeft > 0) { dodgeLeft--; dmg = 0; dodged = true; updatePerkBar(); }
+          spawnFloatingText(dodged ? tx('dodged') : (isTimeout ? `${tx('timeoutShort')} -${dmg} HP` : `${tx('failedShort')} -${dmg} HP`), dodged ? '#38bdf8' : '#ef4444', false);
+
+          setTimeout(() => {
+            if (!dodged) p1El.classList.add('hit');
+            hpP1 = Math.max(0, hpP1 - dmg);
+            updateHP();
+          }, 500);
+
+          setTimeout(() => {
+            p2El.classList.remove('attack-p2');
+            p1El.classList.remove('hit');
+            checkEndOrNext();
+          }, 1500);
+        }
+      }, isCorrect ? 400 : 1200);
+    }
+
+    function checkEndOrNext() {
+      if (hpP2 <= 0) {
+        playSound('win');
+        showFinalResults(true);
+      } else if (hpP1 <= 0) {
+        playSound('lose');
+        showFinalResults(false);
+      } else {
+        currentQIndex++;
+        setTimeout(showQuestion, 600);
+      }
+    }
+
+    function showFinalResults(isWin) {
+      stopQuestionTimer();
+      document.querySelectorAll('.btn-review').forEach(b => { b.style.display = mistakes.length ? 'block' : 'none'; });
+      document.getElementById('btn-exit-game').style.display = 'block';
+      const totalTime = Math.round((Date.now() - matchStartTime) / 1000);
+      const totalQuestions = countCorrect + countWrong;
+      const accuracy = totalQuestions > 0 ? Math.round((countCorrect / totalQuestions) * 100) : 0;
+
+      if (isWin) {
+        if (!unlockedGems.includes(selectedGemId)) {
+          unlockedGems.push(selectedGemId);
+          localStorage.setItem('quiz_fighter_gems', JSON.stringify(unlockedGems));
+        }
+
+        if (unlockedGems.length === 4) {
+          showAllGemsCelebrationScreen();
+        } else {
+          showSingleGemCelebrationScreen(selectedGemId);
+        }
+      } else {
+        const titleEl = document.getElementById('results-title');
+        titleEl.innerText = `💀 ${I18N[currentLang].defeat}`;
+        titleEl.className = 'results-title lose';
+
+        document.getElementById('stat-correct').innerText = countCorrect;
+        document.getElementById('stat-wrong').innerText = countWrong;
+        document.getElementById('stat-accuracy').innerText = `${accuracy}%`;
+        document.getElementById('stat-time').innerText = `${totalTime}s`;
+
+        document.getElementById('results-screen').style.display = 'flex';
+      }
+    }
+
+    function showSingleGemCelebrationScreen(gemId) {
+      const activeGem = GEM_TYPES.find(g => g.id === gemId) || GEM_TYPES[0];
+      document.getElementById('single-gem-avatar').style.backgroundImage = `url('${selectedPlayerImg}')`;
+      document.getElementById('single-gem-svg-icon').innerHTML = activeGem.svg;
+      document.getElementById('single-gem-desc-text').innerText = tx('gotGem').replace('{p}', selectedPlayerName).replace('{g}', getGemName(activeGem.id)).replace('{n}', unlockedGems.length) + '\n' + perkText(activeGem.id);
+
+      document.getElementById('single-gem-screen').style.display = 'flex';
+      playFestiveVictoryMusic();
+      triggerWinConfetti();
+    }
+
+    function closeSingleGemCelebration() {
+      document.getElementById('single-gem-screen').style.display = 'none';
+      exitToStartScreen();
+    }
+
+    function showAllGemsCelebrationScreen() {
+      const avatarEl = document.getElementById('all-gems-avatar');
+      avatarEl.style.backgroundImage = `url('${selectedPlayerImg}')`;
+      document.getElementById('all-gems-message').innerText = I18N[currentLang].allGemsMsg;
+
+      const displayContainer = document.getElementById('all-gems-display-container');
+      displayContainer.innerHTML = '';
+      GEM_TYPES.forEach(gem => {
+        const item = document.createElement('div');
+        item.className = 'all-gems-display-item';
+        item.innerHTML = `
+          <div style="width: 50px; height: 50px;">${gem.svg}</div>
+          <div style="font-size: 0.8rem; color: #ffcc00; font-weight: bold; text-align: center;">${getGemName(gem.id)}</div>
+        `;
+        displayContainer.appendChild(item);
+      });
+
+      document.getElementById('all-gems-screen').style.display = 'flex';
+      playFestiveVictoryMusic();
+      triggerAllGemsSuperCelebration();
+    }
+
+    function closeAllGemsCelebration() {
+      document.getElementById('all-gems-screen').style.display = 'none';
+      exitToStartScreen();
+    }
+
+    function updateHP() {
+      const barP1 = document.getElementById('hp-p1');
+      const barP2 = document.getElementById('hp-p2');
+      barP1.style.width = hpP1 + '%';
+      barP2.style.width = hpP2 + '%';
+      setBarColor(barP1, hpP1);
+      setBarColor(barP2, hpP2);
+    }
+
+    function setBarColor(bar, hp) {
+      bar.classList.remove('yellow', 'red');
+      if (hp < 30) bar.classList.add('red');
+      else if (hp < 60) bar.classList.add('yellow');
+    }
+
+    function switchTab(tabIdx) {
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === tabIdx - 1);
+      });
+      document.querySelectorAll('.tab-content').forEach((content, idx) => {
+        content.classList.toggle('active', idx === tabIdx - 1);
+      });
+    }
+
+    function requestConfigAccessFromStart() {
+      openedFromStartScreen = true;
+      requestConfigAccess();
+    }
+
+    function requestConfigAccess() {
+      stopAudio();
+      stopQuestionTimer();
+      document.getElementById('quiz-modal').style.display = 'none';
+      const pinInput = document.getElementById('pin-input');
+      pinInput.value = '';
+      document.getElementById('pin-error').style.display = 'none';
+      document.getElementById('pin-modal').style.display = 'flex';
+      setTimeout(() => pinInput.focus(), 100);
+    }
+
+    function verifyPin() {
+      const pinInput = document.getElementById('pin-input').value;
+      const errEl = document.getElementById('pin-error');
+      const now = Date.now();
+      if (now < pinLockUntil) {
+        errEl.innerText = tx('pinLocked').replace('{s}', Math.ceil((pinLockUntil - now) / 1000));
+        errEl.style.display = 'block';
+        document.getElementById('pin-input').value = '';
+        return;
+      }
+      if (hashPin(pinInput) === (state.pinHash || DEFAULT_PIN_HASH)) {
+        pinFails = 0;
+        closePinModal();
+        showConfigModal();
+      } else {
+        pinFails++;
+        errEl.innerText = I18N[currentLang].pinError;
+        if (pinFails >= 3) {
+          pinFails = 0;
+          pinLockUntil = now + 30000;
+          errEl.innerText = tx('pinLocked').replace('{s}', 30);
+        }
+        document.getElementById('pin-error').style.display = 'block';
+        document.getElementById('pin-input').value = '';
+        setTimeout(() => document.getElementById('pin-input').focus(), 100);
+      }
+    }
+
+    function changePin() {
+      const el = document.getElementById('cfg-new-pin');
+      const v = (el.value || '').trim();
+      if (!/^\d{4}$/.test(v)) { alert(tx('pinFormat')); return; }
+      state.pinHash = hashPin(v);
+      el.value = '';
+      persistState(true);
+      alert(tx('pinChanged'));
+    }
+
+    function closePinModal() {
+      document.getElementById('pin-modal').style.display = 'none';
+    }
+
+    function showConfigModal() {
+      stopAudio();
+      stopQuestionTimer();
+      document.getElementById('quiz-modal').style.display = 'none';
+
+      document.getElementById('cfg-name-p1a').value = state.p1aName;
+      document.getElementById('cfg-img-p1a').value = state.p1aImg;
+      document.getElementById('cfg-name-p1b').value = state.p1bName;
+      document.getElementById('cfg-img-p1b').value = state.p1bImg;
+      document.getElementById('cfg-name-p2').value = state.p2Name;
+      document.getElementById('cfg-img-p2').value = state.p2Img;
+      document.getElementById('cfg-bg-img').value = state.bgImg;
+      document.getElementById('cfg-damage-deal').value = state.damageDeal;
+      document.getElementById('cfg-damage-super').value = state.damageSuper;
+      document.getElementById('cfg-damage-receive').value = state.damageReceive;
+      document.getElementById('cfg-perk-bonus').value = pv('perkBonus');
+      document.getElementById('cfg-perk-shield').value = pv('perkShield');
+      document.getElementById('cfg-perk-super').value = pv('perkSuper');
+      document.getElementById('cfg-timer-enabled').checked = state.timerEnabled !== false;
+      document.getElementById('cfg-timer-seconds').value = state.timerSeconds || 10;
+      document.getElementById('cfg-app-title').value = state.appTitle || '';
+      document.getElementById('cfg-auto-read').checked = !!state.autoRead;
+      document.getElementById('cfg-extra-time').value = (state.extraMediaSeconds === undefined ? 5 : state.extraMediaSeconds);
+
+      switchTab(1);
+      resetQuestionForm();
+      renderQuestionsList();
+      document.getElementById('config-modal').style.display = 'flex';
+    }
+
+    function closeConfig() {
+      document.getElementById('config-modal').style.display = 'none';
+      if (openedFromStartScreen) {
+        openedFromStartScreen = false;
+        document.getElementById('start-screen').style.display = 'flex';
+      } else if (document.getElementById('start-screen').style.display !== 'flex') {
+        showQuestion();
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // Si hi ha una pregunta escrita al formulari sense afegir, ofereix afegir-la. Retorna false si s'ha d'aturar.
+    function offerPendingQuestion() {
+      const pending = document.getElementById('new-q-text').value.trim();
+      if (!pending) return true;
+      if (confirm("Tens una pregunta escrita al formulari que encara no has afegit.\n\nVols afegir-la abans de continuar?")) {
+        return addOrUpdateQuestion();
+      }
+      return true;
+    }
+
+    function exportConfigJson() {
+      if (!offerPendingQuestion()) return;
+      readConfigForm();
+      persistState(true);
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+      downloadBlob(blob, 'quiz_elemental_config.json');
+    }
+
+    function exportStandaloneHtml() {
+      if (!offerPendingQuestion()) return;
+      readConfigForm();
+      persistState(true);
+
+      const M1 = '/*STATE' + '_START*/';
+      const M2 = '/*STATE' + '_END*/';
+      const i1 = PRISTINE_HTML.indexOf(M1);
+      const i2 = PRISTINE_HTML.indexOf(M2);
+      if (i1 < 0 || i2 < i1) {
+        alert(tx('noStandalone'));
+        return;
+      }
+
+      // Tot l'estat: personatges, imatges, URLs, danys, temporitzador, preguntes, respostes,
+      // resposta correcta, ordre fix/barreja, imatges i àudios (URL o fitxers incrustats).
+      const exportState = JSON.parse(JSON.stringify(state));
+      const newId = 'exp-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const safeJson = JSON.stringify(exportState, null, 2)
+        .replace(/</g, '\\u003c')
+        .split(String.fromCharCode(0x2028)).join('\\u2028')
+        .split(String.fromCharCode(0x2029)).join('\\u2029');
+
+      const block = M1 + '\n    const CONFIG_ID = ' + JSON.stringify(newId) + ';\n    const defaultState = ' + safeJson + ';\n    ' + M2;
+      const fullHtml = PRISTINE_HTML.slice(0, i1) + block + PRISTINE_HTML.slice(i2 + M2.length);
+
+      downloadBlob(new Blob([fullHtml], { type: 'text/html;charset=utf-8' }), 'Test-Cors-de-Colors.html');
+    }
+
+    function importConfigJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && imported.questions) {
+            state = Object.assign(JSON.parse(JSON.stringify(defaultState)), imported);
+            persistState();
+            applyVisuals();
+            showConfigModal();
+            alert(tx('cfgLoaded'));
+          } else {
+            alert(tx('cfgBad'));
+          }
+        } catch (err) {
+          alert(tx('cfgReadErr'));
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function uploadImg(event, targetId) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const target = document.getElementById(targetId);
+          const img = new Image();
+          img.onload = () => {
+            const MAX = 800;
+            const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+            const cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.round(img.width * scale));
+            cv.height = Math.max(1, Math.round(img.height * scale));
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            const keepAlpha = /png|webp|gif|svg/.test(file.type);
+            target.value = keepAlpha ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.8);
+          };
+          img.onerror = () => { target.value = e.target.result; };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function renderQuestionsList() {
+      const container = document.getElementById('questions-list');
+      container.innerHTML = '';
+      if (!state.questions) state.questions = [];
+
+      state.questions.forEach((q, idx) => {
+        const validOptsCount = q.options ? q.options.filter(o => (typeof o === 'string' && o.trim() !== "") || (typeof o === 'object' && (o.text || o.img))).length : 0;
+        const hasImgTag = q.img ? ' 🖼️' : '';
+        const hasAudioTag = q.audio ? ' 🔊' : '';
+        const shuffleTag = q.shuffle === false
+          ? ' <span title="' + esc(tx('fixedTip')) + '">📌</span>'
+          : ' <span title="' + esc(tx('shuffleTip')) + '">🔀</span>';
+        const div = document.createElement('div');
+        div.className = 'q-item';
+        div.innerHTML = `
+          <span><b>${idx + 1}.</b> ${esc(q.q)}${hasImgTag}${hasAudioTag}${shuffleTag} <i>(${validOptsCount} ${tx('options')})</i></span>
+          <div class="q-item-actions">
+            <button class="btn-edit-q" onclick="editQuestion(${idx})">${tx('edit')}</button>
+            <button class="btn-del-q" onclick="removeQuestion(${idx})">${tx('del')}</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function resetQuestionForm() {
+      document.getElementById('edit-q-index').value = "-1";
+      document.getElementById('form-q-title').innerText = tx('addQLbl');
+      document.getElementById('btn-save-q').innerText = tx('addQBtn');
+      document.getElementById('btn-cancel-edit-q').style.display = 'none';
+
+      document.getElementById('new-q-text').value = '';
+      document.getElementById('new-q-img').value = '';
+      document.getElementById('new-q-audio').value = '';
+      clearTrForm();
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`new-q-opt${i}`).value = '';
+        document.getElementById(`new-q-opt${i}-img`).value = '';
+        document.getElementById(`new-q-correct${i}`).checked = (i === 0);
+      }
+      document.getElementById('new-q-shuffle').checked = true;
+      document.querySelectorAll('#tab-4 input[type="file"]').forEach(f => { f.value = ''; });
+      updateOptionLabels();
+    }
+
+    function editQuestion(idx) {
+      const qObj = state.questions[idx];
+      if (!qObj) return;
+
+      document.getElementById('edit-q-index').value = idx;
+      document.getElementById('form-q-title').innerText = `${tx('editQLbl')}${idx + 1}:`;
+      document.getElementById('btn-save-q').innerText = tx('saveQBtn');
+      document.getElementById('btn-cancel-edit-q').style.display = 'block';
+
+      document.getElementById('new-q-text').value = qObj.q || '';
+      document.getElementById('new-q-img').value = qObj.img || '';
+      document.getElementById('new-q-audio').value = qObj.audio || '';
+
+      const optionImgs = qObj.optionImgs || [];
+      const opts = (qObj.options || []).map((optVal, i) => {
+        if (typeof optVal === 'object' && optVal !== null) return { text: optVal.text || '', img: optVal.img || '' };
+        return { text: typeof optVal === 'string' ? optVal : '', img: optionImgs[i] || '' };
+      });
+
+      const shuffle = qObj.shuffle !== false;
+      let correctIdx = Number.isInteger(qObj.correct) ? qObj.correct : 0;
+      if (correctIdx < 0 || correctIdx >= opts.length || correctIdx > 3) correctIdx = 0;
+      // Amb barreja activada la correcta és sempre l'opció A
+      let movedFrom = -1;
+      if (shuffle && correctIdx > 0) {
+        movedFrom = correctIdx;
+        const [c] = opts.splice(correctIdx, 1);
+        opts.unshift(c);
+        correctIdx = 0;
+      }
+
+      document.getElementById('new-q-shuffle').checked = shuffle;
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`new-q-opt${i}`).value = opts[i] ? opts[i].text : '';
+        document.getElementById(`new-q-opt${i}-img`).value = opts[i] ? opts[i].img : '';
+        document.getElementById(`new-q-correct${i}`).checked = (i === correctIdx);
+      }
+      clearTrForm();
+      const trSrc = qObj.tr || BUILTIN_TR[qKey(qObj)] || {};
+      TR_LANGS.forEach(([l]) => {
+        const t = trSrc[l]; if (!t) return;
+        document.getElementById(`tr-${l}-q`).value = t.q || '';
+        const arr = (t.options || []).slice();
+        if (movedFrom > 0 && movedFrom < arr.length) { const [m] = arr.splice(movedFrom, 1); arr.unshift(m); }
+        for (let i = 0; i < 4; i++) document.getElementById(`tr-${l}-o${i}`).value = arr[i] || '';
+      });
+      updateOptionLabels();
+    }
+
+    function addOrUpdateQuestion() {
+      const editIdx = parseInt(document.getElementById('edit-q-index').value);
+      const qText = document.getElementById('new-q-text').value.trim();
+      const qImg = document.getElementById('new-q-img').value.trim();
+      const qAudio = document.getElementById('new-q-audio').value.trim();
+      const shuffle = document.getElementById('new-q-shuffle').checked;
+      const correctSlot = shuffle ? 0 : getCorrectSlot();
+
+      const options = [];
+      const slotIdx = [];
+      let newCorrect = -1;
+      for (let i = 0; i < 4; i++) {
+        const tVal = document.getElementById(`new-q-opt${i}`).value.trim();
+        const iVal = document.getElementById(`new-q-opt${i}-img`).value.trim();
+        if (tVal !== "" || iVal !== "") {
+          if (i === correctSlot) newCorrect = options.length;
+          options.push({ text: tVal, img: iVal });
+          slotIdx.push(i);
+        }
+      }
+
+      if (!qText || options.length < 2) {
+        alert(tx('needQ'));
+        return false;
+      }
+      if (newCorrect === -1) {
+        alert(tx('correctEmpty').replace('{l}', OPT_LETTERS[correctSlot]));
+        return false;
+      }
+
+      const newQ = { q: qText, options: options, correct: newCorrect, shuffle: shuffle };
+      if (qImg) newQ.img = qImg;
+      if (qAudio) newQ.audio = qAudio;
+      const trv = id => document.getElementById(id).value.trim();
+      const trObj = {};
+      TR_LANGS.forEach(([l]) => {
+        const tq = trv(`tr-${l}-q`);
+        const to = slotIdx.map(i => trv(`tr-${l}-o${i}`));
+        if (tq || to.some(Boolean)) trObj[l] = { q: tq, options: to };
+      });
+      if (Object.keys(trObj).length) newQ.tr = trObj;
+
+      if (!state.questions) state.questions = [];
+      if (editIdx >= 0 && editIdx < state.questions.length) {
+        state.questions[editIdx] = newQ;
+      } else {
+        state.questions.push(newQ);
+      }
+
+      resetQuestionForm();
+      renderQuestionsList();
+      return true;
+    }
+
+    function importBulkQuestions() {
+      const rawText = document.getElementById('bulk-import-text').value.trim();
+      if (!rawText) {
+        alert(tx('pasteFirst'));
+        return;
+      }
+
+      const blocks = rawText.split(/\n\s*\n/);
+      let countImported = 0;
+
+      blocks.forEach(block => {
+        const lines = block.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        if (lines.length >= 3) {
+          const questionText = lines[0];
+          let imgUrl = "", audioUrl = "", fixedOrder = false;
+          let rawOptions = [];
+
+          lines.slice(1).forEach(line => {
+            const imgMatch = line.match(/^\[IMG:\s*(.*)\]$/i);
+            const audioMatch = line.match(/^\[AUDIO:\s*(.*)\]$/i);
+            const fixMatch = line.match(/^\[(?:ORDRE\s*FIX|NO\s*SHUFFLE|FIX)\]$/i);
+            if (imgMatch) imgUrl = imgMatch[1].trim();
+            else if (audioMatch) audioUrl = audioMatch[1].trim();
+            else if (fixMatch) fixedOrder = true;
+            else rawOptions.push(line);
+          });
+
+          if (rawOptions.length >= 2) {
+            let correctIdx = 0;
+            let cleanOptions = rawOptions.map((optLine, index) => {
+              let clean = optLine;
+              let optImg = "";
+              const inlineImgMatch = clean.match(/\[IMG:\s*(.*)\]/i);
+              if (inlineImgMatch) {
+                optImg = inlineImgMatch[1].trim();
+                clean = clean.replace(/\[IMG:\s*.*?\]/i, '').trim();
+              }
+              if (clean.startsWith('*')) {
+                correctIdx = index;
+                clean = clean.substring(1).trim();
+              }
+              clean = clean.replace(/^[A-Da-d][\)\.\:\-]\s*/, '');
+              return { text: clean, img: optImg };
+            });
+
+            // Amb barreja la correcta va sempre en primera posició; amb ordre fix es respecta l'ordre escrit.
+            if (!fixedOrder || correctIdx > 3) {
+              const [c] = cleanOptions.splice(correctIdx, 1);
+              cleanOptions.unshift(c);
+              correctIdx = 0;
+            }
+
+            const qObj = { q: questionText, options: cleanOptions.slice(0, 4), correct: correctIdx, shuffle: !fixedOrder };
+            if (imgUrl) qObj.img = imgUrl;
+            if (audioUrl) qObj.audio = audioUrl;
+
+            if (!state.questions) state.questions = [];
+            state.questions.push(qObj);
+            countImported++;
+          }
+        }
+      });
+
+      if (countImported > 0) {
+        alert(tx('imported').replace('{n}', countImported));
+        document.getElementById('bulk-import-text').value = '';
+        renderQuestionsList();
+      } else {
+        alert(tx('noFormat'));
+      }
+    }
+
+    function removeQuestion(idx) {
+      if (!state.questions || state.questions.length <= 1) {
+        alert(I18N[currentLang].msgMinOneQ);
+        return;
+      }
+      state.questions.splice(idx, 1);
+      resetQuestionForm();
+      renderQuestionsList();
+    }
+
+    function saveConfig() {
+      readConfigForm();
+
+      selectedPlayerName = state.p1aName;
+      selectedPlayerImg = state.p1aImg;
+
+      persistState();
+      applyVisuals();
+      closeConfig();
+    }
+
+    window.onload = () => {
+      renderGemsTracker();
+      applyVisuals();
+      updateHP();
+      updateOptionLabels();
+      openLanguageScreen();
+    };
+  </script></body></html>
